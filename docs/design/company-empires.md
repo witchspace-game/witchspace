@@ -102,7 +102,7 @@ When the week closes, the side ahead has the world.
 - **A Wexley-Yorozu win** brings a yard to that world next, where there's a moon.
 - **Holdings fade.** A win lasts six weeks, then presence returns to what the seed gives. A company keeps a world only by winning it again. This keeps the chart moving, stops any company snowballing, and follows the rule that [an exception is kept only while it changes something](the-world.md#51-how-long-an-exception-is-kept-11-november-2026).
 - **A ceiling and a floor.** No company's presence in a system goes above a set share or below a small one. Nobody is ever shut out of a world, so there's always work for a commander loyal to the loser.
-- **The chart shows it.** A system held by a win carries the company's mark on the galaxy chart for as long as it lasts.
+- **The chart shows it.** A system held by a win carries the company's mark on the galaxy chart, in the interface's green, for as long as it lasts.
 
 ## 5. Signing on
 
@@ -127,8 +127,9 @@ Mark's reason for building it. A week has a shape, so there's always something t
 
 - **From stage 1, before any server work,** the fronts are worked out from the clock, so the website can show this week's fronts the same way it shows the galaxy's other events.
 - **The feed.** Calls for help and results join [the live feed](live-feed.md) as lines. One small public, cached endpoint supplies the scores (`GET /fronts`).
-- **A picture a week.** The galaxy chart with the held worlds in company colours, and the week's result, as a share card. The same card serves the home page and a post.
-- **Names:** a callsign only, never a transponder number, and only commanders who signed on (signing on says you'll be named, in plain words, before you tap).
+- **A picture a week.** The winning company's ship over the contested world, with the result line, as a share card. Paint stays on the ship; if the chart is shown, a held world carries the company's mark in the interface's green, never a colour fill. (Marketing's advice.) This needs [the companies' own ships](../companies.md) first: today every company trader is a Cobra in company paint.
+- **Until the score exists,** the home page says only which worlds are contested, never who's ahead. Results go on the home page once a week has commanders in it. (Website's advice.)
+- **Names:** a callsign only, never a transponder number and never with a ship's name, and only commanders who signed on and ticked a separate box to be named. On the site's results only; whether a post or a picture ever names a commander is [open question 5](#open-questions-for-mark).
 - **Who does what:** the game dev session builds the game and the endpoint, and Mark deploys it. The home page is the website session's. Posts are the marketing session's, and Mark approves each one.
 - **Honestly, for now:** most weeks the commanders named will be few, and one of them will be Mark. The lines above still hold with one commander: "Vorg took Zaonce. One commander flew for it." If nobody flew: "Zaonce held."
 
@@ -175,6 +176,7 @@ Step 1 alone gives the game a reason to go somewhere this week, and gives the ho
 2. **What a company winning looks like:** presence only, as here (more of its contracts and ships, its mark on the chart), or more: prices, who polices the system, a company station?
 3. **How many fronts, and how long:** three a week in galaxy 1 (proposed).
 4. **Signing on:** for one front for a week (proposed), or a longer allegiance to one company?
-5. **Naming commanders in public results:** only those who signed on (proposed).
+5. **Naming commanders:** on the site's results, only those who signed on and chose to be named (proposed). In posts and pictures, today's rule is no real callsigns, so a post would say "nine commanders" unless Mark changes it.
 6. **A model writing the dispatches:** worth trying at step 6, or keep to written lines?
 7. **The name.** "Fronts" and "company empires" are working words.
+8. **The order.** Marketing and the website session both advise the companies' own ships first, then step 1, then the score.
