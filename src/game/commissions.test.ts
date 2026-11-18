@@ -4,7 +4,8 @@ import { checkService } from '../content/modules';
 import type { ModuleDef } from '../content/types';
 import { newCommander } from './commander';
 import { COMMISSION_FEE, commissionsDue, commissionsFitted, firstFitted, firstFittingsAt, inService, lineUpFor, payCommission, REVISION_FEE } from './commissions';
-import { buildsFrom, lineUpOf, STANDARD_LINE_UP } from './yards';
+import { buildsFrom, lineUpOf, STANDARD_LINE_UP, titanFacts, worldKinds } from './yards';
+import { systemAt } from '../galaxy/generate';
 
 const FROM = '2026-11-03';
 const T = Date.parse(`${FROM}T00:00:00Z`);
@@ -42,6 +43,40 @@ describe('community modules in the line-up', () => {
   it('changes nothing while there are no community modules', () => {
     for (const y of buildsFrom(0, T, 10)) expect(lineUpFor(y)).toEqual(lineUpOf(y));
     expect(commissionsFitted(T + 400 * DAY)).toEqual([]);
+  });
+});
+
+describe('what a section suits', () => {
+  // The same chapel, on every build it suits.
+  const all = (suits: ModuleDef['suits']) => inService([...shipModules, { ...chapel, suits }]);
+  const builds = [0, 1, 2, 3].flatMap((g) => buildsFrom(g, T, 20));
+
+  it('goes only to Titans at the kind of world it names', () => {
+    const lawless = builds.filter((y) => lineUpOf(y, all({ world: ['lawless'] })).includes('chapel'));
+    expect(lawless.length).toBeGreaterThan(0);
+    expect(lawless.length).toBeLessThan(builds.length);
+    for (const y of lawless) expect(systemAt(y.galaxy, y.system).government).toBeLessThanOrEqual(1);
+    // And every lawless build carries it, since its share is all of them.
+    expect(lawless.length).toBe(builds.filter((y) => worldKinds(systemAt(y.galaxy, y.system)).includes('lawless')).length);
+  });
+
+  it('goes only where what it waits for is happening', () => {
+    const carrying = builds.filter((y) => lineUpOf(y, all({ condition: ['plague', 'famine'] })).includes('chapel'));
+    for (const y of carrying) expect(['plague', 'famine']).toContain(titanFacts(y).condition);
+    expect(carrying.length).toBeLessThan(builds.length);
+  });
+
+  it('stays off every Titan while none does its job: they all build stations', () => {
+    for (const y of builds) expect(lineUpOf(y, all({ job: ['prison'] }))).not.toContain('chapel');
+    for (const y of builds) expect(lineUpOf(y, all({ job: ['station'] }))).toContain('chapel');
+  });
+
+  it('goes anywhere when it says nothing, as before', () => {
+    for (const y of builds) expect(lineUpOf(y, all(undefined))).toContain('chapel');
+  });
+
+  it('a core section can\'t say what it suits', () => {
+    expect(checkService({ ...moduleById('hold')!, suits: { world: ['ringed'] } }, new Map())).toContain("suits: a core section goes on every Titan, so it can't say what it suits");
   });
 });
 

@@ -3,7 +3,7 @@
 // See docs/design/ship-the-titanoboa.md.
 
 import { checkGeometry, fixWinding } from './geometry';
-import type { ModuleDef, ModuleZone, Vec3 } from './types';
+import type { ModuleDef, ModuleZone, Suits, TitanJob, Vec3, WorldKind } from './types';
 
 /** The coupling: a 140 m square on the axis. */
 export const COUPLING = 140;
@@ -12,6 +12,26 @@ export const HALF_NECK = 35;
 export const MAX_VERTICES = 256;
 /** Prow to stern: the order a line-up's zones must follow. */
 export const ZONES: ModuleZone[] = ['intake', 'industry', 'logistics', 'crew', 'fabrication', 'add-on', 'power'];
+
+/** The sections every Titan has always carried. */
+const CORE_IDS = new Set(['maw', 'furnace', 'hold', 'habitat', 'fabricator', 'science', 'reactor', 'drive']);
+
+/** Where a Titan is and what she's doing, as far as choosing her sections goes. */
+export interface TitanFacts {
+  job: TitanJob;
+  world: WorldKind[];
+  /** The event under way there when her work began, if any. */
+  condition: string | null;
+}
+
+/** May this Titan carry a section that suits these things? One that says nothing suits any Titan. */
+export function suitsTitan(suits: Suits | undefined, facts: TitanFacts): boolean {
+  if (!suits) return true;
+  if (suits.job && !suits.job.includes(facts.job)) return false;
+  if (suits.world && !suits.world.some((w) => facts.world.includes(w))) return false;
+  if (suits.condition && !(facts.condition !== null && suits.condition.includes(facts.condition))) return false;
+  return true;
+}
 
 /** Where a module's body ends, fore and aft, in its own frame. */
 export function bodyEnds(m: ModuleDef): { top: number; bottom: number } {
@@ -53,6 +73,7 @@ export function checkService(m: ModuleDef, all: ReadonlyMap<string, ModuleDef>):
       else if (old.couples.fore !== m.couples.fore || old.couples.aft !== m.couples.aft) errors.push(`it must couple at the same ends as ${old.id}`);
     } else if (!m.couples.fore || !m.couples.aft) errors.push('an added module sits between two others, so it must couple at both ends');
   }
+  if (m.suits && CORE_IDS.has(m.id)) errors.push('suits: a core section goes on every Titan, so it can\'t say what it suits');
   let last = '';
   for (const r of m.revisions ?? []) {
     if (!isDate(r.from)) errors.push(`revision by ${r.by}: "${r.from}" isn't a real date`);

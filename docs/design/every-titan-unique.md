@@ -5,7 +5,7 @@ pillar: build
 summary: A Titan is fitted for the world she's at and the job she's doing, from a catalogue of sections anyone can design. Bullsnake tugs move sections within a system and between stars, so a Titan changes as her work does. The galaxy itself says which sections are wanted, and the prison Titan is the first one the community builds.
 card: titanoboa
 stages:
-  - Each section says what it suits - a kind of world, a job, a condition | proposed
+  - Each section says what it suits - a kind of world, a job, a condition | built
   - A Titan fitted for where she is - a common spine, and sections chosen by the system and the job | proposed
   - Wanted by the galaxy - the sections Titans are waiting for, counted, as briefs on the site and in the AI connector | proposed
   - The prison Titan - the first Titan the community builds, section by section, at a named system | proposed
@@ -69,6 +69,7 @@ A module's file gains one small part: what it's for.
 - All of these are things the game already knows about a system: its government, economy, tech level and moons, its events, and which companies work there.
 - A section that says nothing suits any Titan, as the core eight do today.
 - The checks (`npm run validate`, the connector, the site) read the same part, so a designer learns at once whether a section has anywhere to go.
+- **As built (18 November 2026):** a module file's `suits` names any of a job (`station`, `prison`), kinds of world (`lawless`, `farming`, `industrial`, `low-tech`, `high-tech`, `ringed`) and conditions (the galaxy's events: `plague`, `famine` and the rest). Any entry of a list will do; every list given must be met. A yard's Titan carries a community section only where it suits (`suitsTitan` in `src/content/modules.ts`, `titanFacts` in `src/game/yards.ts`). Every Titan's job is `station` today, so a section for a prison waits for the prison Titan. The core sections say nothing and go everywhere, as before, so no Titan in the game has changed.
 
 ## 2. A Titan fitted for where she is
 
@@ -191,7 +192,7 @@ Each is complete on its own.
 
 | Step | What | Who |
 |---|---|---|
-| 1 | **What a section suits,** in the module file and the checks | Game dev |
+| 1 | **What a section suits,** in the module file and the checks *(built, 18 November 2026)* | Game dev |
 | 2 | **The prison Titan:** her system, her spine, her six briefs, and a section appearing when it's accepted | Game dev; the words with Marketing; the briefs' pages with Website |
 | 3 | **A section from a drawing,** in the connector and the editor, and the draft link | Game dev for the shared code; Website for the editor |
 | 4 | **Titans fitted for where they are,** with whatever sections exist by then | Game dev |

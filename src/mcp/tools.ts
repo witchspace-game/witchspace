@@ -143,6 +143,8 @@ export function validateModule(m: ModuleDef, data: McpData) {
     const { fore, aft } = neighbours(m, data);
     if (m.couples.fore && !fore.length) warnings.push(`line-up: no module in the fleet can sit ahead of a ${m.zone} module. Zones run ${ZONES.join(', ')}, prow to stern.`);
     if (m.couples.aft && !aft.length) warnings.push(`line-up: no module in the fleet can sit behind a ${m.zone} module.`);
+    if (m.suits?.job && !m.suits.job.includes('station')) warnings.push(`suits: no Titan does that work in the game yet (every Titan builds a station today), so it has nowhere to be fitted until one does. The prison Titan is proposed: https://witchspace.org.uk/design/every-titan-unique/`);
+    if (!m.suits && m.designer !== 'Witchspace') warnings.push('suits: say what it\'s for if it isn\'t for every Titan: "suits": { "world": ["lawless"] } or { "condition": ["plague"] }. The module schema lists the choices.');
     if ((m.description ?? '').length < 40) warnings.push('description: one sentence, in Wexley-Yorozu\'s catalogue voice, saying what it does for the yard.');
     if (m.credits && !m.credits.aiAssisted) warnings.push('credits: if an assistant helped make this, set credits.aiAssisted to true (AGENTS.md).');
     warnings.push('homage: the geometry must be original. Evoke an idea; never trace a design from a film, a game or anyone\'s drawings.');

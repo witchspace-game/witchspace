@@ -25,7 +25,7 @@ const sameCallsign = (a: string, b: string) => a.trim().toLocaleUpperCase() === 
 export function inService(mods: readonly ModuleDef[] = shipModules): InService[] {
   return mods
     .filter((m) => m.inService)
-    .map((m) => ({ id: m.id, zone: m.zone, from: dayOf(m.inService!.from), replaces: m.inService!.replaces, share: m.inService!.share ?? 0.5 }))
+    .map((m) => ({ id: m.id, zone: m.zone, from: dayOf(m.inService!.from), replaces: m.inService!.replaces, share: m.inService!.share ?? 0.5, suits: m.suits }))
     .sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
 }
 

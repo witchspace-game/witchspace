@@ -58,6 +58,18 @@ export interface ShipDef {
 export type ModuleZone = 'intake' | 'industry' | 'logistics' | 'crew' | 'fabrication' | 'add-on' | 'power';
 
 // Mirrors schemas/module.schema.json. Keep the two in sync.
+/** What a Titan is there to do. Today every Titan builds a station. */
+export type TitanJob = 'station' | 'prison';
+/** A kind of world, from what the galaxy already says about a system. */
+export type WorldKind = 'lawless' | 'farming' | 'industrial' | 'low-tech' | 'high-tech' | 'ringed';
+/** What a section is for. Any entry of a list will do; every list given must be met. */
+export interface Suits {
+  job?: TitanJob[];
+  world?: WorldKind[];
+  /** One of the galaxy's events (economy/events.ts), under way when the Titan's work begins. */
+  condition?: string[];
+}
+
 export interface ModuleDef {
   id: string;
   name: string;
@@ -70,6 +82,8 @@ export interface ModuleDef {
   description: string;
   /** The callsign of the commander who designed it, paid when it's first fitted (game/commissions.ts). */
   designer: string;
+  /** What it's for: the job, the kind of world or the condition a Titan must have to carry it (any Titan, if left out). */
+  suits?: Suits;
   /** When an accepted community module goes into service: from this date (YYYY-MM-DD, UTC) a share of new builds carry it. */
   inService?: { from: string; replaces?: string; share?: number };
   /** Accepted improvements, oldest first: each improver is paid when the first build after its date is fitted. */
