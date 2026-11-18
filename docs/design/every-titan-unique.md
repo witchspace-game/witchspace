@@ -111,7 +111,7 @@ Mark, 1 November: a Titan that is a prison, with accommodation, a gym complex, a
 | The gym | Exercise, by the hour, under guard |
 | The science station | Where inmates may volunteer. The form is very clear. |
 | The prisoner dock | Where the Bullsnakes bring them up from the surface |
-| The warden's block | Where someone decides |
+| The warden's block | Where someone decides. This is her pilot section (section 5). |
 
 - **She grows as sections are accepted.** A new section is coupled on where players can see it, with the yard's news: "Wexley-Yorozu fits CMDR X's cells at …".
 - **The designer is paid and named,** as the commission already works: 5,000 Cr on the day it's first fitted, and *Designed by CMDR X* in the catalogue.
@@ -125,6 +125,10 @@ Mark set this out on 1 November ([what the Bullsnakes do](ship-the-titanoboa.md#
 - **Between stars,** a section travels as a stack: the Drive, a fuel module and a Bullsnake docked in the ring as its bridge.
 - **A journey is a timetable,** like a convoy in [the world](the-world.md#32-a-convoy-is-a-timetable-not-a-ship): it leaves one Titan at a set time and reaches another, the same for everyone. You can meet a section crossing a system, hail the tug, escort it or go after it.
 - **So a Titan changes while you watch.** A plague is announced; a hospital section sets out from the nearest yard; it arrives days later and is coupled on. The gap in the line-up, and then the new outline, are the news.
+- **Who flies her: a tug, or a pilot section** *(Mark, 18 November 2026)*. "Or we design a specialist 'pilot' module. My original idea was to allow the Bullsnake tug to dock and become the 'bridge' module." Proposed: both, under one rule. **Anything that moves needs one bridge: a Bullsnake docked in its ring, or a pilot section.**
+  - **A Bullsnake is the bridge of anything in transit:** a section crossing between stars, a refit, a Titan being moved. This is Mark's original idea and stays the rule. It's why the tug matters, and it's the part a commander could one day fly.
+  - **A pilot section is the bridge of a Titan that stays.** A prison or a yard that works one system for months has her own, so her tugs are free to work. It's also a section for the community to design, and the one with the most story in it: who commands here?
+  - **The two meet when something goes wrong.** A pilot section has a ring like any other, so if it fails, a tug docks and takes her. That's a mission.
 - **A section has a history.** Where it was built, where it has served, who designed it: "CMDR X's greenhouse left Zaonce for Lave this morning."
 - **And it can stay** when the Titan leaves, on the station she built, as the Titanoboa note already says.
 
@@ -175,5 +179,6 @@ Step 2 comes before step 4 on purpose: one Titan the community can see growing i
 2. **Does each Titan have a name?** On 30 October: "Maybe Titanoboa was her name but we all call her Titan." Unique Titans may want their own (the prison Titan certainly does).
 3. **Where is the prison Titan?** A system near Lave, so new commanders can reach her (proposed), or somewhere that suits a prison: far out, and lawless.
 4. **Who runs the prison?** Wexley-Yorozu builds it. Who holds the keys is a story decision.
-5. **Can a commander fly a Bullsnake** and move a section themselves, or only haul and escort?
-6. **Who chooses between two good designs for the same section?** Mark picks (proposed, as Marketing advised); a vote when there's a crowd.
+5. **A tug as the bridge, a pilot section, or both?** Both, under one rule (proposed, in section 5).
+6. **Can a commander fly a Bullsnake** and move a section themselves, or only haul and escort?
+7. **Who chooses between two good designs for the same section?** Mark picks (proposed, as Marketing advised); a vote when there's a crowd.
