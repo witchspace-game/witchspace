@@ -27,7 +27,6 @@ Mark:
 - "My bigger idea is that every 'Titan' becomes unique. Different systems would potentially have or require different modules. The 'Titan' is modular and can then be configured for different uses/conditions or even for in game missions."
 - "Modular design allows the Bullsnake tugs to reposition modules or ship modules between systems."
 - "Designing modules for our Titanoboa ship is genius because it invites more lore."
-- "The idea is a marketing idea and I want to engage the community."
 - On the tools: "It needs to be fun to use and then share their designs."
 
 This builds on [the Titanoboa](ship-the-titanoboa.md), where most of the parts are already written down: the coupling standard, the commission, [every job its own line-up](ship-the-titanoboa.md#every-section-its-own-page-every-job-its-own-line-up-mark-27-october-2026), [what the Bullsnakes do](ship-the-titanoboa.md#what-the-bullsnakes-do-mark-1-november-2026) and Mark's prison Titan of 1 November. It also builds on [the world](the-world.md) (the seed and the clock), [companies and contracts](companies-and-contracts.md#4b-building-worlds) (the yards), [the AI connector](mcp-server.md) and [submissions](submissions.md).
@@ -39,7 +38,7 @@ Checked against the code on 18 November 2026 (`src/game/yards.ts`, `src/game/tra
 - **Five Titans work each galaxy,** each building a station at a Wexley-Yorozu world with a moon: thirteen days in six stages, then two days away, then another world. All from the seed and the clock.
 - **She's supplied by traders,** one about every eight minutes with what the stage needs, and a lost supply ship puts the build behind.
 - **Every Titan is nearly the same:** seven sections (maw, two furnaces, hold, habitat, fabricator, reactor), and about one build in three adds a science module by a roll of the dice. No Titan carries a drive.
-- **A community section can already take its share** of new builds from a set date, and its designer is paid when it's first fitted. Nobody outside has designed one yet.
+- **A community section can already take its share** of new builds from a set date, and its designer is paid when it's first fitted. No community section yet: yours could be the first.
 - **There is no logistics for sections.** A Titan appears assembled and vanishes when the build ends. Nothing makes sections, stores them or moves them; the Titan at the next world is a fresh one from the clock, not the same sections arriving. Bullsnakes carry ore and nothing else.
 - **Nothing she builds lasts.** The finished station goes when the yard does.
 - **The prison module was asked for and never drawn.** It has been one line on the help-wanted list since 1 November.
@@ -105,7 +104,7 @@ This is the part that makes it a community project.
 
 ## 4. The prison Titan: the first build
 
-Mark, 1 November: a Titan that is a prison, with accommodation, a gym complex, and science stations where inmates may be used for experiments, and Bullsnakes ferrying prisoners between it and the surface.
+Mark, 1 November: a Titan that is a prison, with accommodation, a gym complex and science stations, and Bullsnakes ferrying prisoners between it and the surface ([the Titanoboa](ship-the-titanoboa.md#every-section-its-own-page-every-job-its-own-line-up-mark-27-october-2026) has his words in full).
 
 - **One named Titan, at one named system,** that everyone can fly out to.
 - **She starts as a spine and a sign.** The first picture is the gap: a reactor, a drive, and places waiting.
@@ -116,12 +115,13 @@ Mark, 1 November: a Titan that is a prison, with accommodation, a gym complex, a
 | Cells | Where the Marshals' captures are held |
 | Accommodation | Where the staff live, and try not to think about the rest |
 | The gym | Exercise, by the hour, under guard |
-| The science station | Where inmates may volunteer. The form is very clear. |
+| The science station | A sealed research wing. Participation is voluntary and fully documented. |
 | The prisoner dock | Where the Bullsnakes bring them up from the surface |
 | The warden's block | Where someone decides. This is her pilot section (section 5). |
 
 - **She grows as sections are accepted.** A new section is coupled on where players can see it, with the yard's news: "Wexley-Yorozu fits CMDR X's cells at …".
-- **The designer is paid and named,** as the commission already works: 5,000 Cr on the day it's first fitted, and *Designed by CMDR X* in the catalogue.
+- **The designer is paid and named,** as the commission already works: 5,000 Cr on the day it's first fitted, and their name in the catalogue, credited as they choose (a callsign, a handle or a name).
+- **The empty places are drawn and named** before anything is fitted: a faint outline for each section still wanted, with its name and a count ("0 of 6"). A labelled gap is an invitation. *(Marketing's advice.)*
 - **When she's whole,** the next Titan is chosen, and the briefs come from section 3.
 
 ## 5. Sections on the move
@@ -206,7 +206,7 @@ Step 2 comes before step 4 on purpose: one Titan the community can see growing i
 ## Open questions for Mark
 
 1. **How different may Titans be?** A fixed spine of four with two to four that vary (proposed), or anything goes?
-2. **Does each Titan have a name?** On 30 October: "Maybe Titanoboa was her name but we all call her Titan." Unique Titans may want their own (the prison Titan certainly does).
+2. **Does each Titan have a name?** On 30 October: "Maybe Titanoboa was her name but we all call her Titan." Unique Titans may want their own (the prison Titan certainly does). A snake's name that isn't one of the 1984 ships.
 3. **Where is the prison Titan?** A system near Lave, so new commanders can reach her (proposed), or somewhere that suits a prison: far out, and lawless.
 4. **Who runs the prison?** Wexley-Yorozu builds it. Who holds the keys is a story decision.
 5. **Can a commander fly a Bullsnake** and move a section themselves, or only haul and escort?
