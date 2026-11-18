@@ -5,6 +5,7 @@
 // over a data bundle, so the Worker (server/src/mcp.ts), the local server
 // (tools/mcp.ts) and the tests all use the same code. Read-only.
 
+import { BRIEFS, briefById, openBriefs, startFrom } from '../content/briefs';
 import { checkGeometry, deriveEdges, signedVolume } from '../content/geometry';
 import { assemble, canCouple, centresOf, COUPLING, moduleCheck, ZONES } from '../content/modules';
 import { NOT_FLOWN, slotProblem } from '../content/slot';
@@ -504,6 +505,29 @@ export const TOOLS: Tool[] = [
     run: (args, data) => {
       const s = data.ships.find((x) => x.id === args.id);
       return s ? json(s) : text(`No ship "${String(args.id)}". Ids: ${data.ships.map((x) => x.id).join(', ')}`, true);
+    },
+  },
+  {
+    name: 'briefs',
+    title: "What's wanted",
+    description: "The briefs: things Witchspace is asking someone to design, each said precisely enough to design to. Who it's for, what it is in the company's own words, a sentence of story to start from, its limits (size in metres and a panel budget: one clear shape, never busy), and the first lines of the file. Today they are the six sections of the prison Titan, which the community is building one section at a time. Pass an id for one brief. Offer the person a choice, then design to the one they pick: validate_module checks a section against its brief.",
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'A brief\'s id, e.g. "prison-cells". Leave it out for them all.' } } },
+    run: (args, data) => {
+      if (typeof args.id === 'string' && !briefById(args.id)) return text(`No brief "${args.id}". Ids: ${BRIEFS.map((b) => b.id).join(', ')}`, true);
+      const open = new Set(openBriefs(data.modules).map((b) => b.id));
+      return json(
+        BRIEFS.filter((b) => !args.id || b.id === args.id).map((b) => ({
+          id: b.id,
+          title: b.title,
+          for: b.for,
+          status: open.has(b.id) ? 'open: nobody has designed it yet' : 'filled: a section answering it is in service (a better one is still welcome)',
+          catalogue: b.catalogue,
+          starter: b.starter,
+          limits: { lengthMetres: b.limits.length, acrossMetres: b.limits.across, tallMetres: b.limits.tall, panelsAtMost: b.limits.panels },
+          startTheFileWith: startFrom(b),
+          page: 'https://witchspace.org.uk/design/every-titan-unique/',
+        })),
+      );
     },
   },
   {

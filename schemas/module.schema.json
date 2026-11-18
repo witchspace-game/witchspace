@@ -133,6 +133,11 @@
         }
       }
     },
+    "brief": {
+      "description": "The brief this section answers, by its id (src/content/briefs.ts), e.g. \"prison-cells\". Leave it out for a section nobody asked for. A section that names a brief must meet it: its zone, couplings, what it suits, its size and its panel budget.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
     "inService": {
       "description": "When an accepted module goes into service. From this date (UTC), a share of new Titanoboa builds carry it; the first build that does is when it's first fitted, and its designer's commission falls due. Set by a maintainer on acceptance. Core modules have none.",
       "type": "object",

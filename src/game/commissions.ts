@@ -2,7 +2,7 @@ import { shipModules } from '../content/moduleFiles';
 import type { ModuleDef } from '../content/types';
 import { systemAt } from '../galaxy/generate';
 import type { Commander } from './commander';
-import { buildsFrom, lineUpOf, type InService, type Yard } from './yards';
+import { buildsFrom, lineUpOf, yardsOf, type InService, type Yard, type YardStage } from './yards';
 
 // Paid on commission (docs/design/ship-the-titanoboa.md, Mark): Wexley-Yorozu
 // pays for good ideas once they're built. When an accepted module is first
@@ -46,6 +46,29 @@ export function firstFitted(id: string, from: number, mods: readonly ModuleDef[]
   }
   fittedCache.set(key, best);
   return best;
+}
+
+/** A Titan carrying a section today. */
+export interface Carrying {
+  galaxy: number;
+  system: number;
+  /** The system's name. */
+  where: string;
+  /** What the Titan is there to do. */
+  job: 'station';
+  stage: YardStage;
+}
+
+/**
+ * Where is mine? Every Titan at work at `now` that carries the section, nearest galaxy first.
+ * Worked out from the clock and the module files, so it runs in the game, on the site and at build time.
+ */
+export function titansCarrying(id: string, now: number, mods: readonly ModuleDef[] = shipModules): Carrying[] {
+  const extras = inService(mods);
+  const out: Carrying[] = [];
+  for (let g = 0; g < GALAXIES; g++)
+    for (const y of yardsOf(g, now)) if (lineUpOf(y, extras).includes(id)) out.push({ galaxy: g, system: y.system, where: systemAt(g, y.system).name, job: 'station', stage: y.stage });
+  return out;
 }
 
 export interface Commission {

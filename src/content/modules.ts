@@ -2,6 +2,7 @@
 // and assembling a line-up into one hull. Pure, so it runs in Node too.
 // See docs/design/ship-the-titanoboa.md.
 
+import { answersBrief, briefById } from './briefs';
 import { checkGeometry, fixWinding } from './geometry';
 import type { ModuleDef, ModuleZone, Suits, TitanJob, Vec3, WorldKind } from './types';
 
@@ -74,6 +75,11 @@ export function checkService(m: ModuleDef, all: ReadonlyMap<string, ModuleDef>):
     } else if (!m.couples.fore || !m.couples.aft) errors.push('an added module sits between two others, so it must couple at both ends');
   }
   if (m.suits && CORE_IDS.has(m.id)) errors.push('suits: a core section goes on every Titan, so it can\'t say what it suits');
+  if (m.brief) {
+    const brief = briefById(m.brief);
+    if (!brief) errors.push(`brief: no brief "${m.brief}"`);
+    else errors.push(...answersBrief(m, brief).map((why) => `brief: to answer "${brief.title}", ${why}`));
+  }
   let last = '';
   for (const r of m.revisions ?? []) {
     if (!isDate(r.from)) errors.push(`revision by ${r.by}: "${r.from}" isn't a real date`);

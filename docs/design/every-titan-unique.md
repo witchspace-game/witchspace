@@ -119,6 +119,7 @@ Mark, 1 November: a Titan that is a prison, with accommodation, a gym complex an
 | The prisoner dock | Where the Bullsnakes bring them up from the surface |
 | The warden's block | Where someone decides. This is her pilot section (section 5). |
 
+- **The briefs are data** *(built, 18 November 2026)*: `src/content/briefs.ts` has the six, each with its zone, its couplings, what a design must suit, its limits (length, 800 m across and tall at most, 36 panels at most) and Marketing's words. A section names the brief it answers (`brief` in its file) and the checks say plainly if it doesn't meet it. The AI connector's `briefs` tool lists them, open or filled, with the first lines of the file. `titansCarrying` (`src/game/commissions.ts`) answers "where is mine?".
 - **She grows as sections are accepted.** A new section is coupled on where players can see it, with the yard's news: "Wexley-Yorozu fits CMDR X's cells at …".
 - **The designer is paid and named,** as the commission already works: 5,000 Cr on the day it's first fitted, and their name in the catalogue, credited as they choose (a callsign, a handle or a name).
 - **The empty places are drawn and named** before anything is fitted: a faint outline for each section still wanted, with its name and a count ("0 of 6"). A labelled gap is an invitation. *(Marketing's advice.)*

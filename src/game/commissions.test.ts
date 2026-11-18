@@ -3,7 +3,8 @@ import { moduleById, shipModules } from '../content/moduleFiles';
 import { checkService } from '../content/modules';
 import type { ModuleDef } from '../content/types';
 import { newCommander } from './commander';
-import { COMMISSION_FEE, commissionsDue, commissionsFitted, firstFitted, firstFittingsAt, inService, lineUpFor, payCommission, REVISION_FEE } from './commissions';
+import { COMMISSION_FEE, commissionsDue, commissionsFitted, firstFitted, firstFittingsAt, inService, lineUpFor, payCommission, REVISION_FEE, titansCarrying } from './commissions';
+import { answersBrief, briefById, BRIEFS, openBriefs, startFrom } from '../content/briefs';
 import { buildsFrom, lineUpOf, STANDARD_LINE_UP, titanFacts, worldKinds } from './yards';
 import { systemAt } from '../galaxy/generate';
 
@@ -77,6 +78,54 @@ describe('what a section suits', () => {
 
   it('a core section can\'t say what it suits', () => {
     expect(checkService({ ...moduleById('hold')!, suits: { world: ['ringed'] } }, new Map())).toContain("suits: a core section goes on every Titan, so it can't say what it suits");
+  });
+});
+
+describe('where is mine?', () => {
+  it('lists the Titans carrying a section today, and none before it went into service', () => {
+    const everywhere = [...shipModules, chapel];
+    const later = T + 40 * DAY;
+    const carrying = titansCarrying('chapel', later, everywhere);
+    expect(carrying.length).toBeGreaterThan(0);
+    for (const c of carrying) expect(c.where).toBe(systemAt(c.galaxy, c.system).name);
+    expect(titansCarrying('chapel', T - 40 * DAY, everywhere)).toEqual([]);
+    expect(titansCarrying('no-such-section', later, everywhere)).toEqual([]);
+  });
+});
+
+describe('briefs', () => {
+  const cells = briefById('prison-cells')!;
+  // A section started from the brief, with the hold's body for a shape.
+  const design = (over: Partial<ModuleDef> = {}): ModuleDef => ({ ...moduleById('habitat')!, id: 'my-cells', name: 'Cells', designer: 'NOVA', ...startFrom(cells), length: 200, ...over });
+
+  it('there are six, for the prison Titan, each with its words and its limits', () => {
+    expect(BRIEFS.map((b) => b.id)).toEqual(['prison-cells', 'prison-accommodation', 'prison-gym', 'prison-science', 'prison-dock', 'prison-warden']);
+    for (const b of BRIEFS) {
+      expect(b.suits.job).toEqual(['prison']);
+      expect(b.catalogue.length).toBeGreaterThan(40);
+      expect(b.starter.length).toBeGreaterThan(40);
+      expect(b.limits.panels).toBeLessThanOrEqual(36);
+      expect(new Set(BRIEFS.map((x) => x.id)).size).toBe(BRIEFS.length);
+    }
+  });
+
+  it('a section started from a brief answers it', () => {
+    expect(answersBrief(design(), cells)).toEqual([]);
+    expect(checkService(design(), new Map()).filter((e) => e.startsWith('brief:'))).toEqual([]);
+  });
+
+  it('says plainly why a section does not answer its brief', () => {
+    expect(answersBrief(design({ zone: 'power' }), cells)).toContain("it must be a crew section (it's power)");
+    expect(answersBrief(design({ suits: undefined }), cells)).toContain('it must say it suits job: prison');
+    expect(answersBrief(design({ length: 900 }), cells)).toContain("its length must be 200 to 400 m (it's 900 m)");
+    expect(checkService(design({ brief: 'no-such-brief' }), new Map())).toContain('brief: no brief "no-such-brief"');
+    expect(checkService(design({ zone: 'power' }), new Map())).toContain(`brief: to answer "Cells", it must be a crew section (it's power)`);
+  });
+
+  it('a brief is open until a section answering it is in service', () => {
+    expect(openBriefs(shipModules).length).toBe(6);
+    expect(openBriefs([...shipModules, design()]).length).toBe(6); // handed in, not yet accepted
+    expect(openBriefs([...shipModules, design({ inService: { from: FROM } })]).map((b) => b.id)).not.toContain('prison-cells');
   });
 });
 

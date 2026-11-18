@@ -50,6 +50,16 @@ describe('MCP server', () => {
     expect(atob(r.content[0].data!).slice(1, 4)).toBe('PNG');
   });
 
+  it('lists the briefs, open until someone answers them, with the first lines of the file', async () => {
+    const all = await parsed('briefs', {});
+    expect(all.map((b: { id: string }) => b.id)).toContain('prison-cells');
+    expect(all.every((b: { status: string }) => b.status.startsWith('open'))).toBe(true);
+    const [cells] = await parsed('briefs', { id: 'prison-cells' });
+    expect(cells.startTheFileWith).toMatchObject({ brief: 'prison-cells', zone: 'crew', suits: { job: ['prison'] } });
+    expect(cells.limits.panelsAtMost).toBe(36);
+    expect((await call('briefs', { id: 'nope' })).isError).toBe(true);
+  });
+
   it('leaves out a line behind the hull, and keeps one in front of it', () => {
     // A hull panel across the middle of a small picture, at nearness 0.
     const depth = new Depth(40, 40);

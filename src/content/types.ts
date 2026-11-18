@@ -84,6 +84,8 @@ export interface ModuleDef {
   designer: string;
   /** What it's for: the job, the kind of world or the condition a Titan must have to carry it (any Titan, if left out). */
   suits?: Suits;
+  /** The brief it answers, by id (content/briefs.ts). */
+  brief?: string;
   /** When an accepted community module goes into service: from this date (YYYY-MM-DD, UTC) a share of new builds carry it. */
   inService?: { from: string; replaces?: string; share?: number };
   /** Accepted improvements, oldest first: each improver is paid when the first build after its date is fitted. */
