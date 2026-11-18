@@ -2,7 +2,8 @@ import { shipModules } from '../content/moduleFiles';
 import type { ModuleDef } from '../content/types';
 import { systemAt } from '../galaxy/generate';
 import type { Commander } from './commander';
-import { buildsFrom, lineUpOf, yardsOf, type InService, type Yard, type YardStage } from './yards';
+import { inServiceOf, titansCarrying as carrying } from './fitted';
+import { buildsFrom, lineUpOf, type InService, type Yard } from './yards';
 
 // Paid on commission (docs/design/ship-the-titanoboa.md, Mark): Wexley-Yorozu
 // pays for good ideas once they're built. When an accepted module is first
@@ -22,12 +23,10 @@ const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const sameCallsign = (a: string, b: string) => a.trim().toLocaleUpperCase() === b.trim().toLocaleUpperCase();
 
 /** The community modules in service, in the order they went in. */
-export function inService(mods: readonly ModuleDef[] = shipModules): InService[] {
-  return mods
-    .filter((m) => m.inService)
-    .map((m) => ({ id: m.id, zone: m.zone, from: dayOf(m.inService!.from), replaces: m.inService!.replaces, share: m.inService!.share ?? 0.5, suits: m.suits }))
-    .sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
-}
+export const inService = (mods: readonly ModuleDef[] = shipModules): InService[] => inServiceOf(mods);
+
+/** Where is mine? Every Titan at work at `now` that carries the section (game/fitted.ts, with the game's own module files). */
+export const titansCarrying = (id: string, now: number, mods: readonly ModuleDef[] = shipModules) => carrying(id, now, mods);
 
 /** A build's line-up, with the community modules in service. */
 export const lineUpFor = (y: Yard, mods: readonly ModuleDef[] = shipModules) => lineUpOf(y, inService(mods));
@@ -46,29 +45,6 @@ export function firstFitted(id: string, from: number, mods: readonly ModuleDef[]
   }
   fittedCache.set(key, best);
   return best;
-}
-
-/** A Titan carrying a section today. */
-export interface Carrying {
-  galaxy: number;
-  system: number;
-  /** The system's name. */
-  where: string;
-  /** What the Titan is there to do. */
-  job: 'station';
-  stage: YardStage;
-}
-
-/**
- * Where is mine? Every Titan at work at `now` that carries the section, nearest galaxy first.
- * Worked out from the clock and the module files, so it runs in the game, on the site and at build time.
- */
-export function titansCarrying(id: string, now: number, mods: readonly ModuleDef[] = shipModules): Carrying[] {
-  const extras = inService(mods);
-  const out: Carrying[] = [];
-  for (let g = 0; g < GALAXIES; g++)
-    for (const y of yardsOf(g, now)) if (lineUpOf(y, extras).includes(id)) out.push({ galaxy: g, system: y.system, where: systemAt(g, y.system).name, job: 'station', stage: y.stage });
-  return out;
 }
 
 export interface Commission {
