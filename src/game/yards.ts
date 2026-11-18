@@ -267,7 +267,7 @@ const CORE_ZONES: Record<string, string> = { maw: 'intake', furnace: 'industry',
 /**
  * Which line-up a build uses: about one in three carries a science module, and
  * community modules in service when it began take their share, where they suit
- * the world and the work (docs/design/every-titan-unique.md). Same for everyone.
+ * the world and the work (docs/design/system-infrastructure.md). Same for everyone.
  */
 export function lineUpOf(y: Yard, extras: readonly InService[] = []): string[] {
   const seed = systemAt(y.galaxy, y.system);

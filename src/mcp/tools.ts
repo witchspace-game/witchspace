@@ -144,7 +144,7 @@ export function validateModule(m: ModuleDef, data: McpData) {
     const { fore, aft } = neighbours(m, data);
     if (m.couples.fore && !fore.length) warnings.push(`line-up: no module in the fleet can sit ahead of a ${m.zone} module. Zones run ${ZONES.join(', ')}, prow to stern.`);
     if (m.couples.aft && !aft.length) warnings.push(`line-up: no module in the fleet can sit behind a ${m.zone} module.`);
-    if (m.suits?.job && !m.suits.job.includes('station')) warnings.push(`suits: no Titan does that work in the game yet (every Titan builds a station today), so it has nowhere to be fitted until one does. The prison Titan is proposed: https://witchspace.org.uk/design/every-titan-unique/`);
+    if (m.suits?.job && !m.suits.job.includes('station')) warnings.push(`suits: no Titan does that work in the game yet (every Titan builds a station today), so it has nowhere to be built until one does. The first prison is proposed: https://witchspace.org.uk/design/system-infrastructure/`);
     if (!m.suits && m.designer !== 'Witchspace') warnings.push('suits: say what it\'s for if it isn\'t for every Titan: "suits": { "world": ["lawless"] } or { "condition": ["plague"] }. The module schema lists the choices.');
     if ((m.description ?? '').length < 40) warnings.push('description: one sentence, in Wexley-Yorozu\'s catalogue voice, saying what it does for the yard.');
     if (m.credits && !m.credits.aiAssisted) warnings.push('credits: if an assistant helped make this, set credits.aiAssisted to true (AGENTS.md).');
@@ -510,7 +510,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'briefs',
     title: "What's wanted",
-    description: "The briefs: things Witchspace is asking someone to design, each said precisely enough to design to. Who it's for, what it is in the company's own words, a sentence of story to start from, its limits (size in metres and a panel budget: one clear shape, never busy), and the first lines of the file. Today they are the six sections of the prison Titan, which the community is building one section at a time. Pass an id for one brief. Offer the person a choice, then design to the one they pick: validate_module checks a section against its brief.",
+    description: "The briefs: things Witchspace is asking someone to design, each said precisely enough to design to. Who it's for, what it is in the company's own words, a sentence of story to start from, its limits (size in metres and a panel budget: one clear shape, never busy), and the first lines of the file. Today they are the six sections of the first prison: a Titanoboa builds it, her working sections move on, and these stay and run it. The community is designing it one section at a time. Pass an id for one brief. Offer the person a choice, then design to the one they pick: validate_module checks a section against its brief.",
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'A brief\'s id, e.g. "prison-cells". Leave it out for them all.' } } },
     run: (args, data) => {
       if (typeof args.id === 'string' && !briefById(args.id)) return text(`No brief "${args.id}". Ids: ${BRIEFS.map((b) => b.id).join(', ')}`, true);
@@ -525,7 +525,7 @@ export const TOOLS: Tool[] = [
           starter: b.starter,
           limits: { lengthMetres: b.limits.length, acrossMetres: b.limits.across, tallMetres: b.limits.tall, panelsAtMost: b.limits.panels },
           startTheFileWith: startFrom(b),
-          page: 'https://witchspace.org.uk/design/every-titan-unique/',
+          page: 'https://witchspace.org.uk/design/system-infrastructure/',
         })),
       );
     },

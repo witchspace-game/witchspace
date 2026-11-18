@@ -1,4 +1,4 @@
-// Briefs: what's wanted, said precisely enough to design to (docs/design/every-titan-unique.md).
+// Briefs: what's wanted, said precisely enough to design to (docs/design/system-infrastructure.md).
 // A brief names who is asking, what the thing is for, its limits, and a sentence to start from.
 // One shape for a Titan's sections and, later, for ships, so one page and one tool serve both.
 //
@@ -28,10 +28,10 @@ export interface Brief {
 
 /** The limits every prison section shares: no bigger than the core sections beside it, and no busier. */
 const SECTION = { across: 800, tall: 800, panels: 36 };
-const PRISON: Pick<Brief, 'kind' | 'for' | 'suits'> = { kind: 'section', for: 'The prison Titan', suits: { job: ['prison'] } };
+const PRISON: Pick<Brief, 'kind' | 'for' | 'suits'> = { kind: 'section', for: 'The first prison', suits: { job: ['prison'] } };
 const BOTH = { fore: true, aft: true };
 
-/** The prison Titan's six sections (Mark, 1 November 2026; the words are Marketing's, 18 November). */
+/** The first prison's six sections, the ones that stay and run it (Mark, 1 and 18 November 2026; the words are Marketing's). */
 export const BRIEFS: Brief[] = [
   {
     ...PRISON,
@@ -90,7 +90,7 @@ export const BRIEFS: Brief[] = [
     zone: 'crew',
     couples: BOTH,
     limits: { ...SECTION, length: [160, 320] },
-    catalogue: "Command section with integral flight bridge. Takes the Titan's helm when she is on station.",
+    catalogue: 'Command section with integral flight bridge. Takes the helm when she is on station.',
     starter: 'Someone runs this place, and steers it. Design the section where decisions are made, with the best view on the Titan and nobody to share it with.',
   },
 ];

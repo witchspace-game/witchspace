@@ -1,4 +1,4 @@
-// Which Titans carry a section today (docs/design/every-titan-unique.md, "Where is mine?").
+// Which Titans carry a section today (docs/design/system-infrastructure.md, "Where is mine?").
 // Worked out from the clock and the module files it's given. Pure, with nothing from Vite, so the
 // site's build (tsx) can run it as well as the game and the browser: pass it the module files.
 
