@@ -9,7 +9,8 @@ stages:
   - A Titan fitted for where she is - a common spine, and sections chosen by the system and the job | proposed
   - Wanted by the galaxy - the sections Titans are waiting for, counted, as briefs on the site and in the AI connector | proposed
   - The prison Titan - the first Titan the community builds, section by section, at a named system | proposed
-  - Sections on the move - Bullsnake stacks between stars and refits in place, on a timetable you can see | proposed
+  - Sections on the move - a home yard, Bullsnake stacks between stars and refits in place, on a timetable you can see | proposed
+  - What she leaves behind - permanent structures made of the sections left coupled, and the galaxy filling in over months | proposed
   - Titans for a mission - a relief Titan, a hospital Titan, a yard brought in for a company | idea
 help:
   - Design a section for the prison Titan - cells, accommodation, the gym, the science station, the prisoner dock | ships
@@ -33,10 +34,15 @@ This builds on [the Titanoboa](ship-the-titanoboa.md), where most of the parts a
 
 ## Where the game is today
 
-- **Every Titan is the same.** A yard's Titan is the Standard line-up of eight sections; about one in three also carries a science module (`lineUpOf` in `src/game/yards.ts`).
-- **A community section can already take its share.** A module in service can replace a core section, or be added, on a share of builds, worked out from the seed. Nobody outside has designed one yet.
+Checked against the code on 18 November 2026 (`src/game/yards.ts`, `src/game/traffic.ts`, `src/game/commissions.ts`).
+
+- **Five Titans work each galaxy,** each building a station at a Wexley-Yorozu world with a moon: thirteen days in six stages, then two days away, then another world. All from the seed and the clock.
+- **She's supplied by traders,** one about every eight minutes with what the stage needs, and a lost supply ship puts the build behind.
+- **Every Titan is nearly the same:** seven sections (maw, two furnaces, hold, habitat, fabricator, reactor), and about one build in three adds a science module by a roll of the dice. No Titan carries a drive.
+- **A community section can already take its share** of new builds from a set date, and its designer is paid when it's first fitted. Nobody outside has designed one yet.
+- **There is no logistics for sections.** A Titan appears assembled and vanishes when the build ends. Nothing makes sections, stores them or moves them; the Titan at the next world is a fresh one from the clock, not the same sections arriving. Bullsnakes carry ore and nothing else.
+- **Nothing she builds lasts.** The finished station goes when the yard does.
 - **The prison module was asked for and never drawn.** It has been one line on the help-wanted list since 1 November.
-- **Bullsnakes carry ore.** Moving sections is written down and not built.
 
 ## Principles
 
@@ -66,7 +72,7 @@ A module's file gains one small part: what it's for.
 
 ## 2. A Titan fitted for where she is
 
-- **The spine is fixed:** maw, hold, reactor and drive. She can always eat, store, power herself and move.
+- **The spine is fixed:** maw, hold and reactor. She can always eat, store and power herself. She has no drive of her own, as now: a Drive is coupled on, with a tug as her bridge, when she moves (section 5).
 - **Two to four sections vary,** chosen in order:
   1. what her **job** needs (a prison needs cells);
   2. what her **world** needs (an ice moon needs an ice refinery);
@@ -132,6 +138,28 @@ Mark set this out on 1 November ([what the Bullsnakes do](ship-the-titanoboa.md#
 - **A section has a history.** Where it was built, where it has served, who designed it: "CMDR X's greenhouse left Zaonce for Lave this morning."
 - **And it can stay** when the Titan leaves, on the station she built, as the Titanoboa note already says.
 
+## 5b. How Wexley-Yorozu manages its sections
+
+Today nothing does. This is the least that makes the rest true, and all of it is still worked out from the seed and the clock.
+
+- **A home yard in each galaxy** makes sections. A new or replacement section sets out from there.
+- **A Titan is a list of actual sections** that carries over from one job to the next. Most of them travel on with her; one that the next job doesn't need goes back to the home yard or on to a Titan that does.
+- **Work waits for what it needs.** A stage that needs a section can't begin until it has arrived, so a section lost on the way puts the job behind, as a lost supply ship does now.
+- **Every journey can be met:** a stack leaving, crossing a system and arriving, each at a set time.
+
+## 5c. What she leaves behind
+
+Mark, 18 November 2026: "An interesting thought here is that the Titan could potentially be used to create permanent structures."
+
+- **A structure is the sections left coupled when she goes.** The Titanoboa note already says a section can stay on the station she built. This makes it the rule, not the exception: a station, a prison, a refinery, a fuel depot, a relay, an orbital farm are all sections left behind.
+- **It costs nothing to remember.** Every build is worked out from the clock, so the game can work out every build there has ever been. A station finished in October is still there in March, on every player's chart, with no record kept anywhere.
+- **So the galaxy accumulates.** Five Titans a galaxy finish a job about every fifteen days each. Over months the chart fills in, and a commander who comes back after a year finds worlds that have changed.
+- **A second visit adds; it doesn't repeat.** When a Titan returns to a world that has a structure, she extends it with the sections that world now needs. A structure's shape is its history.
+- **A designer's section becomes a place.** "CMDR X's greenhouse has been at Zaonce since 3 December" is permanent credit, and the best reason to design one.
+- **It changes the world it's at:** more traffic and contracts, goods the world couldn't make before, a higher tech level, as [company stations](companies-and-contracts.md#company-stations-mark-31-october-2026) already propose.
+- **And it can end.** Mark, 31 October: "As soon as they become not profitable anymore they can be abandoned." A structure that stops paying goes dark and becomes salvage, which keeps the number bounded and gives ruins to find.
+- **Decided already, and kept:** commanders don't dock at company stations (Mark, 2 November 2026).
+
 ## 6. Titans for a mission
 
 Ideas only, for the contracts design once the rest exists:
@@ -168,8 +196,9 @@ Each is complete on its own.
 | 3 | **A section from a drawing,** in the connector and the editor, and the draft link | Game dev for the shared code; Website for the editor |
 | 4 | **Titans fitted for where they are,** with whatever sections exist by then | Game dev |
 | 5 | **Wanted by the galaxy:** the counts, on the site and in the connector | Game dev and Website |
-| 6 | **Sections on the move** | Game dev |
-| 7 | **Missions** | With the contracts design |
+| 6 | **Sections on the move,** and how Wexley-Yorozu manages them | Game dev |
+| 7 | **What she leaves behind:** structures that stay on the chart and grow | Game dev; the chart and pages with Website |
+| 8 | **Missions** | With the contracts design |
 
 Step 2 comes before step 4 on purpose: one Titan the community can see growing is the invitation; a galaxy of varied Titans needs sections that don't exist yet.
 
