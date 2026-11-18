@@ -168,6 +168,8 @@ Every section deserves proper attention from the community, so each module stand
 
 - **A whole prison Titan, if one is needed** *(Mark, 1 November 2026)*. The community suggests new modules, prison modules among them, and Wexley-Yorozu can bolt enough together to make a Titan that is a prison: accommodation, a gym complex, and science stations where inmates may be used for experiments. Bullsnakes ferry prisoners between it and the surface.
 
+- **Every Titan unique** *(Mark, 18 November 2026; an idea, not designed yet)*. "My bigger idea is that every 'Titan' becomes unique. Different systems would potentially have or require different modules. The 'Titan' is modular and can then be configured for different uses/conditions or even for in game missions." Today every yard's Titan is the Standard line-up, and about one in three carries a science module. Mark also said that designing modules "is genius because it invites more lore", and asked where the prison module went: it was written down here and put on the help-wanted list, and nobody was ever asked to draw it.
+
 ### What the Bullsnakes do *(Mark, 1 November 2026)*
 
 Bullsnakes are tugs, and they work inside one system. They:
