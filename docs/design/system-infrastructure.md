@@ -70,7 +70,7 @@ Three layers, and a factory.
 - **Each section's file says which it is.** Most follow from the zone it already names: intake, industry and fabrication are working; crew, add-on and power can stay.
 - **The Titan makes what stays, on site.** Ore goes into the maw, the furnaces refine it, and the fabricator turns out the next section. That's why she needs a moon.
 - **What the moon can't supply is brought in:** a reactor core, a sealed research wing, the electronics. These come as supplies (as her traders bring them now) or as whole sections from a home yard (section 7).
-- **The structure has its own power and its own crew,** so when the Titan leaves, it carries on.
+- **The structure has its own power and its own crew,** so when the Titan leaves, it carries on. She makes the structure's power section and keeps her own (Mark, 28 November 2026: "she makes it and keeps hers"), so she can always move on.
 
 ## 2. A build, section by section
 
@@ -206,7 +206,6 @@ Each is complete on its own.
 1. **The first prison's name, and its system.** A snake's name that isn't one of the 1984 ships; far out and lawless, or near Lave where new commanders can reach it.
 2. **Who runs it?** Wexley-Yorozu builds it and the Marshals fill it. Who holds the keys is a story decision.
 3. **May commanders use a structure** (dock at a shipyard, deliver to a prison)? The decision of 2 November says not at Wexley-Yorozu's own stations.
-4. **Does the Titan leave her own power behind, or make the structure's?** Proposed: she makes it, and keeps hers.
-5. **Is the first section ours, as an honest example,** or do we wait for an outside designer so the first post isn't "0 of 6"?
-6. **Can a commander fly a Bullsnake** and move a section, or only haul and escort?
-7. **Who chooses between two good designs for one section?** Mark picks (proposed); a vote when there's a crowd.
+4. **Is the first section ours, as an honest example,** or do we wait for an outside designer so the first post isn't "0 of 6"?
+5. **Can a commander fly a Bullsnake** and move a section, or only haul and escort?
+6. **Who chooses between two good designs for one section?** Mark picks (proposed); a vote when there's a crowd.
