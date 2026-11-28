@@ -1199,7 +1199,9 @@ function frame(now?: number) {
   } else {
     lens.aim(camera, null, 0, 0);
     // On a phone, a docked screen that covers her: nothing new to draw (the last frame stays), so nothing is drawn.
-    if (!showroomIdle() || game.photoPending) {
+    // Only when it really does cover her: a short screen (Messages with nothing in it) leaves the hangar in
+    // plain view, and a still picture there looked like the game had frozen (Mark, 28 November 2026).
+    if (!(showroomIdle() && hangarCovered(t)) || game.photoPending) {
       updateShowroom(dt);
       render(showroom.scene);
     }
