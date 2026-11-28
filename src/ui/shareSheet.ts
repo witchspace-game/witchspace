@@ -50,6 +50,26 @@ const consented = () => {
 
 const isPhone = () => matchMedia('(pointer: coarse)').matches;
 
+/**
+ * A file to hand to the phone's share sheet, with its bytes copied into memory first. A picture or a
+ * video straight out of the flight log's database is one an iPhone often won't share or save
+ * (Mark, 28 November 2026: a photo he "could not share" and "couldn't save to my camera roll"); it
+ * won't play one either, which the preview below already works round. `file` is the plain one until
+ * the copy is made, so a tap never has to wait: iOS only opens its sheet straight from a tap.
+ */
+export function shareable(blob: Blob, name: string): { file: File; ready: Promise<File> } {
+  const held = { file: new File([blob], name, { type: blob.type }), ready: null as unknown as Promise<File> };
+  held.ready = blob
+    .arrayBuffer()
+    .then((bytes) => (held.file = new File([bytes], name, { type: blob.type })))
+    .catch(() => held.file);
+  return held;
+}
+
+/** Why the phone wouldn't share, in words a commander can act on. */
+export const shareRefused = (e: unknown, photo: boolean) =>
+  `Your phone wouldn’t open its share sheet${(e as DOMException)?.name ? ` (${(e as DOMException).name})` : ''}. ${photo ? 'Tap again, or touch and hold the picture and choose Save to Photos.' : 'Tap again.'}`;
+
 let open: { el: HTMLElement; urls: string[] } | null = null;
 
 export function closeShareSheet() {
@@ -78,10 +98,10 @@ export const isShareSheetOpen = () => open !== null;
 
 export function openShareSheet(m: ShareMedia) {
   closeShareSheet();
-  const file = new File([m.blob], m.name, { type: m.blob.type });
+  const held = shareable(m.blob, m.name);
   const video = m.blob.type.startsWith('video/');
   const phone = isPhone();
-  const canShareFile = Boolean(navigator.canShare?.({ files: [file] }));
+  const canShareFile = Boolean(navigator.canShare?.({ files: [held.file] }));
   const urls: string[] = [];
   const objectUrl = (b: Blob) => {
     const u = URL.createObjectURL(b);
@@ -108,8 +128,10 @@ export function openShareSheet(m: ShareMedia) {
       <button type="button" class="ws-share-main primary">${main === 'share' ? `${ICONS.share}Share ${what}…` : `Save ${what}`}</button>
       <p class="ws-share-hint">${
         main === 'share'
-          ? `Instagram, TikTok, WhatsApp, or <b>Save ${video ? 'Video' : 'Image'}</b> to Photos.`
-          : canShareFile
+          ? `Instagram, TikTok, WhatsApp, or <b>Save ${video ? 'Video' : 'Image'}</b> to Photos.${video ? '' : ' Or touch and hold the picture.'}`
+          : phone && !video
+            ? 'Touch and hold the picture, then choose <b>Save to Photos</b>.'
+            : canShareFile
             ? `Saves the ${what} to this computer. <button type="button" class="ws-share-more">Or share it…</button>`
             : `Saves the ${what} to this computer, ready to post.`
       }</p>
@@ -213,11 +235,12 @@ export function openShareSheet(m: ShareMedia) {
   }
   const shareFile = async () => {
     try {
-      await navigator.share({ files: [file], title: m.title });
+      // The copy in memory if it's ready (it is, a moment after the sheet opens), never waited for.
+      await navigator.share({ files: [held.file], title: m.title });
       closeShareSheet();
     } catch (e) {
-      // Dismissed: stay as we were. Refused (the phone wanted a fresh tap): say so.
-      if ((e as DOMException)?.name !== 'AbortError') msg.textContent = 'Your phone wouldn’t open its share sheet. Tap again.';
+      // Dismissed: stay as we were. Refused: say so, and say what else works.
+      if ((e as DOMException)?.name !== 'AbortError') msg.textContent = shareRefused(e, !video);
     }
   };
   const save = () => {
@@ -227,7 +250,10 @@ export function openShareSheet(m: ShareMedia) {
     a.click();
     msg.textContent = `Saved · ${m.name}`;
   };
-  el.querySelector<HTMLButtonElement>('.ws-share-main')!.onclick = () => (main === 'share' ? void shareFile() : save());
+  // A phone that can't share a file has no download worth having (it opens a blank page): the picture itself is the way.
+  const mainButton = el.querySelector<HTMLButtonElement>('.ws-share-main')!;
+  if (main === 'save' && phone && !video) mainButton.hidden = true;
+  mainButton.onclick = () => (main === 'share' ? void shareFile() : save());
   const more = el.querySelector<HTMLButtonElement>('.ws-share-more');
   if (more) more.onclick = () => void shareFile();
   // A wide clip can be cut upright: offered once we know its shape.

@@ -4,7 +4,7 @@
 import { RECORDER_KINDS, recordsKind, setRecordsKind } from '../game/recorderKinds';
 import { addMoment, BUDGET, byTrip, clearUnkept, deleteMoment, listMoments, momentBytes, momentsUnreadable, setSaved, type LoggedMoment } from '../game/flightLog';
 import { escapeHtml } from './escape';
-import { openShareSheet } from './shareSheet';
+import { openShareSheet, shareable, shareRefused } from './shareSheet';
 import { isTall, uprightCut } from './upright';
 import { tripWeight } from '../game/moments';
 import { clipIdOf, myClips, putCard, putVideo, sharedLink, shareTrack, takeDownClip, type MyClip } from '../net/clips';
@@ -134,6 +134,8 @@ export function openMore(m: LoggedMoment, onChange: () => void) {
     </div>`;
   document.body.append(el);
   const close = () => el.remove();
+  // Ready before the tap: an iPhone shares a file only straight from a tap, and not one straight out of the database.
+  const held = shareable(media(m), fileName(m));
   el.addEventListener('pointerdown', (e) => e.target === el && close());
   el.querySelectorAll<HTMLButtonElement>('[data-more]').forEach((b) => {
     b.onclick = async () => {
@@ -150,9 +152,11 @@ export function openMore(m: LoggedMoment, onChange: () => void) {
       }
       if (act === 'save') {
         // On a phone, Save Video is in its share sheet; a download would leave the game for a blank file page (Mark's screenshot).
-        const file = new File([media(m)], fileName(m), { type: media(m).type });
-        if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: m.title }).catch(() => undefined);
+        if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [held.file] })) {
+          // Said out loud if the phone refuses: it used to fail without a word.
+          await navigator.share({ files: [held.file], title: m.title }).catch((e) => {
+            if ((e as DOMException)?.name !== 'AbortError') b.querySelector('span')!.textContent = shareRefused(e, what === 'photo');
+          });
           return;
         }
         const a = document.createElement('a');
