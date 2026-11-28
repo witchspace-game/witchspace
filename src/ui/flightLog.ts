@@ -79,6 +79,24 @@ export const setOutsideView = (fn: (m: LoggedMoment) => void) => (outsideView = 
 export function shareMoment(m: LoggedMoment, onChange?: () => void) {
   // One video at a time: an iPhone can be short of decoders, and the share sheet has its own preview.
   document.querySelector<HTMLVideoElement>('#replay video')?.pause();
+  // A photo on a phone goes straight to the phone's own sheet, where Save to Photos is: one tap, not two (Mark).
+  const held = m.photo && !m.video ? photosHeld.get(m.id) : undefined;
+  if (held && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [held.file] })) {
+    // If the phone refuses, our sheet opens with the picture to touch and hold.
+    void navigator.share({ files: [held.file], title: m.title }).catch((e) => (e as DOMException)?.name !== 'AbortError' && ourSheet(m, onChange));
+    return;
+  }
+  ourSheet(m, onChange);
+}
+
+// Photos on show, copied into memory ahead of the tap: a phone often refuses a file straight from its database.
+const photosHeld = new Map<string, ReturnType<typeof shareable>>();
+function holdPhotos(moments: LoggedMoment[], all = false) {
+  if (all) for (const id of [...photosHeld.keys()]) if (!moments.some((m) => m.id === id)) photosHeld.delete(id);
+  for (const m of moments) if (m.photo && !m.video && !photosHeld.has(m.id)) photosHeld.set(m.id, shareable(m.photo, fileName(m)));
+}
+
+function ourSheet(m: LoggedMoment, onChange?: () => void) {
   openShareSheet({
     blob: media(m),
     poster: m.poster ?? undefined,
@@ -475,6 +493,7 @@ export async function renderFlightLog(opts: {
   const el = $('#flight-log');
   revoke(logUrls);
   const moments = await listMoments();
+  holdPhotos(moments, true);
   const toggle = opts.available ? `<button type="button" class="log-toggle" aria-pressed="${opts.enabled}" aria-label="Flight recorder">${opts.enabled ? 'On' : 'Off'}</button>` : '';
   const q = opts.available && opts.enabled ? opts.quality : undefined;
   const quality = q
@@ -623,6 +642,7 @@ export async function openTrip(since: number, opts: { onClose: () => void; onLib
   // The best first, and big (Mark: the three kills came last, after the death).
   const moments = (await listMoments()).filter((m) => m.created >= since).sort((a, b) => tripWeight(b.events) - tripWeight(a.events) || b.created - a.created);
   if (!moments.length) return closeTrip();
+  holdPhotos(moments);
   revoke(tripUrls);
   const [best, ...rest] = moments;
   const star = (m: LoggedMoment) => `<button type="button" class="moment-star" data-act="keep" aria-pressed="${m.saved}" aria-label="${m.saved ? 'Starred: kept forever' : 'Star it to keep it forever'}">${m.saved ? '★' : '☆'}</button>`;
