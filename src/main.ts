@@ -1150,10 +1150,14 @@ let covered = false;
 function hangarCovered(t: number): boolean {
   if (t - coveredAt < 500) return covered;
   coveredAt = t;
-  // Whatever's on top at a few points across the screen: if none of them is the 3D view, it's hidden.
+  // Her window on the Station screen shows her live: never resting while it's on screen (Mark, 28 November
+  // 2026: "we now have the ship on display so we should be using 60 FPS"; six points missed the window).
+  const win = document.getElementById('ship-window')?.getBoundingClientRect();
+  if (win && win.height > 0 && win.bottom > 0 && win.top < innerHeight) return (covered = false);
+  // Otherwise, whatever's on top across a grid of the screen: if the 3D view shows nowhere, it's hidden.
   const neo = document.querySelector('#neo');
-  const points = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8], [0.7, 0.5]];
-  covered = points.every(([x, y]) => document.elementFromPoint(innerWidth * x, innerHeight * y) !== neo);
+  covered = true;
+  for (let x = 0.05; covered && x < 1; x += 0.1) for (let y = 0.04; covered && y < 1; y += 0.08) if (document.elementFromPoint(innerWidth * x, innerHeight * y) === neo) covered = false;
   return covered;
 }
 
