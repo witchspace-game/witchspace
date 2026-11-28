@@ -46,7 +46,7 @@ export interface Contract {
   /** A Wexley-Yorozu survey contract: survey the moons at `to`, hand the data in at any W-Y station. No cargo. */
   survey?: boolean;
   /** A photo assignment: photograph a ship of this kind from within so many metres, then dock anywhere. No cargo. */
-  photo?: { ship: string; name: string; within: number };
+  photo?: { ship: string; name: string; within: number; /** Only in this system (of `to`'s galaxy), and what she's beside there. */ at?: number; over?: string };
   /** A Science Division special order (explorers, Pathfinder and up): a survey of a system with a terraforming Candidate. */
   specialOrder?: boolean;
   /** On a station's board: when it was posted and when it comes off (ms). The website shows them too. */
@@ -434,16 +434,29 @@ export function photoBoard(c: Commander, here: StarSystem, now: number): Contrac
   ];
 }
 
-/** Does what the camera caught answer this assignment? */
-export const photoAnswers = (a: Contract, seen: Seen[]) => Boolean(a.photo) && seen.some((s) => s.ship === a.photo!.ship && s.range <= a.photo!.within);
+/** Does what the camera caught answer this assignment? `here`: where it was taken, for one that names a place. */
+export const photoAnswers = (a: Contract, seen: Seen[], here?: { galaxy: number; index: number }) =>
+  Boolean(a.photo) &&
+  (a.photo!.at === undefined || (here?.galaxy === a.to.galaxy && here.index === a.photo!.at)) &&
+  seen.some((s) => s.ship === a.photo!.ship && s.range <= a.photo!.within);
 
-/** The camera fired: mark any assignment it answers. Returns what to tell the commander. */
-export function photographed(c: Commander, seen: Seen[]): string[] {
+/**
+ * The newsroom's standing offer: a photograph of the Falcon, close. No contract and no deadline, because
+ * nobody can say when she'll show; once a day at most (docs/design/flight-recorder.md, "News").
+ */
+export const FALCON_PHOTO = { ship: 'falcon', within: 2000, pay: 750, every: 24 * 3600_000 } as const;
+
+/** The camera fired: mark any assignment it answers, and the Falcon if that's her. Returns what to tell the commander. */
+export function photographed(c: Commander, seen: Seen[], here?: { galaxy: number; index: number }, now = Date.now()): string[] {
   const notes: string[] = [];
   for (const a of c.contracts ?? []) {
-    if (a.photoTaken || !photoAnswers(a, seen)) continue;
+    if (a.photoTaken || !photoAnswers(a, seen, here)) continue;
     a.photoTaken = true;
     notes.push(`That's the ${a.photo!.name} ${COMPANIES[a.company].name} wanted · ${a.pay.toLocaleString()} Cr when you dock`);
+  }
+  if (c.difficulty === 'modern' && seen.some((s) => s.ship === FALCON_PHOTO.ship && s.range <= FALCON_PHOTO.within) && now - (c.falconPhoto?.at ?? -Infinity) >= FALCON_PHOTO.every) {
+    c.falconPhoto = { at: now, owed: true };
+    notes.push(`The Falcon, on film · the newsroom pays ${FALCON_PHOTO.pay.toLocaleString()} Cr when you dock`);
   }
   return notes;
 }
@@ -647,6 +660,11 @@ function notice(c: Commander, a: Contract, kind: string, subject: string, body: 
 /** Docked: deliver whatever is due here. Returns what happened, for the player. */
 export function deliver(c: Commander, here: StarSystem, now = Date.now()): string[] {
   const notes: string[] = [];
+  if (c.falconPhoto?.owed) {
+    c.falconPhoto = { at: c.falconPhoto.at };
+    c.credits = Math.round((c.credits + FALCON_PHOTO.pay) * 10) / 10;
+    notes.push(`The newsroom · your photograph of the Falcon · ${FALCON_PHOTO.pay.toLocaleString()} Cr`);
+  }
   for (const a of [...(c.contracts ?? [])]) {
     if (a.reserved) continue; // still waiting to be collected
     if (a.photo) {

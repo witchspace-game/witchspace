@@ -6,7 +6,8 @@ import { cargoCapacity, cargoTonnes, fuelCapacity, loadCommander, saveCommander,
 import { fitCompartment } from '../game/compartment';
 import { currentAccount } from '../net/account';
 import { range } from '../game/jobs';
-import { abandon, amendsCost, board, photoBoard, TICK, SIGNING_BONUS, welcome, cannotTake, cargoName, collect, DANGEROUS, destinationOf, jumpsBetween, courseRoute, makeAmends, standing, surveyDone, take, type Contract } from '../game/contracts';
+import { photoJobs } from '../game/photoJobs';
+import { abandon, amendsCost, board, FALCON_PHOTO, TICK, SIGNING_BONUS, welcome, cannotTake, cargoName, collect, DANGEROUS, destinationOf, jumpsBetween, courseRoute, makeAmends, standing, surveyDone, take, type Contract } from '../game/contracts';
 import { ADRIFT_HOLD, assignmentFor, offerFor, companyHere, decide, incidentChoices, type Choice, fileOn, RIVAL, rivalPrice, sellToRival, type Message } from '../game/assignments';
 import { COMPANIES, COMPANY_IDS, standingName, type CompanyId } from '../game/companies';
 import { isSurveyed, worldOf } from '../game/explore';
@@ -145,7 +146,7 @@ export function boardSeen() {
 /** The board as it was last drawn, so a new post can be noticed while you're docked. */
 let boardKey = '';
 /** The station's board: the companies' haulage and surveys, and a photo assignment when one is up. */
-const wholeBoard = (c: Commander, here: StarSystem, now: number) => [...board(c, here, now), ...photoBoard(c, here, now)];
+const wholeBoard = (c: Commander, here: StarSystem, now: number) => [...board(c, here, now), ...photoJobs(c, here, now)];
 const newOffers = (c: Commander, here: StarSystem, now: number) => wholeBoard(c, here, now).filter((o) => (o.posted ?? 0) > boardSeenAt).length;
 
 /**
@@ -347,9 +348,9 @@ export function renderContracts() {
         <span class="actions">${here_ ? `<button data-collect="${a.id}" ${fits ? '' : `disabled title="Needs ${a.qty} t free"`}>Load · ${a.qty} t</button>` : c.target === from.index ? '<span class="on-course">On course</span>' : `<button data-course="${from.index}">Set course</button>`}<button data-abandon="${a.id}" title="The company gives it to someone else, and remembers">Abandon</button></span>${here_ && !fits ? `<small class="why">Make ${+(a.qty - free).toFixed(1)} t more room in the hold to load it</small>` : ''}</li>`;
       }
       if (a.photo)
-        return `<li class="${a.id === justTaken ? 'fresh' : ''}">${companyMark(a.company)} · Photograph a ${escapeHtml(a.photo.name)} from within ${range(a.photo.within)}<br>
-        <small>${a.jumpsLeft >= 0 ? `${a.jumpsLeft} jump${a.jumpsLeft === 1 ? '' : 's'} left` : '<span class="late">late: half pay</span>'} · ${a.photoTaken ? 'You have the picture: paid when you next dock' : 'Get one in view and tap the camera'} · ${a.pay.toLocaleString()} Cr</small>
-        <span class="actions"><button data-abandon="${a.id}" title="The company remembers">Abandon</button></span></li>`;
+        return `<li class="${a.id === justTaken ? 'fresh' : ''}">${companyMark(a.company)} · ${a.photo.over ? `Photograph the ${escapeHtml(a.photo.name)} over ${escapeHtml(a.photo.over)}${to === here ? ', here' : ` → ${place(to)}`}` : `Photograph a ${escapeHtml(a.photo.name)}`} from within ${range(a.photo.within)}<br>
+        <small>${a.jumpsLeft >= 0 ? `${a.jumpsLeft} jump${a.jumpsLeft === 1 ? '' : 's'} left` : '<span class="late">late: half pay</span>'} · ${a.photoTaken ? 'You have the picture: paid when you next dock' : a.photo.over ? `She is at her yard over ${escapeHtml(a.photo.over)}: get her in view and tap the camera` : 'Get one in view and tap the camera'} · ${a.pay.toLocaleString()} Cr</small>
+        <span class="actions">${a.photo.over && !a.photoTaken && to !== here ? (c.target === to.index ? '<span class="on-course">On course</span>' : `<button data-course="${to.index}">Set course</button>`) : ''}<button data-abandon="${a.id}" title="The company remembers">Abandon</button></span></li>`;
       const what = a.survey
         ? `Survey the moons of ${place(to)}<br><small>${left} · ${worldOf(to).moons.filter((_, i) => isSurveyed(c, to, `moon${i}`)).length} of ${worldOf(to).moons.length} surveyed${surveyDone(c, a) ? ' · hand in at any Wexley-Yorozu station' : ''} · ${a.pay.toLocaleString()} Cr</small>`
         : `${a.qty} t ${escapeHtml(cargoName(a))} → ${place(to)}<br><small>${left} · ${a.pay.toLocaleString()} Cr on delivery${a.bondPaid ? ` · your ${a.bondPaid.toLocaleString()} Cr bond with it` : ''}</small>`;
@@ -366,11 +367,18 @@ export function renderContracts() {
       const to = destinationOf(o);
       const why = cannotTake(c, o, free);
       const fresh = o.posted !== undefined && now - o.posted < TICK;
-      return `<li class="${o === sought ? 'fresh sought' : ''}">${companyMark(o.company)}${fresh ? ' <em class="posted">Just posted</em>' : ''}${o.rush ? ' <em class="risk">Rush</em>' : ''} · ${o.photo ? `Photograph a ${escapeHtml(o.photo.name)} <small>from within ${range(o.photo.within)} · then dock at any station</small>` : o.survey ? `Survey the moons of ${place(to)} <small>(${worldOf(to).moons.length}) · data to any Wexley-Yorozu station</small>` : `${o.qty} t ${goodName(o.good)} → ${place(to)}`}<br>
+      return `<li class="${o === sought ? 'fresh sought' : ''}">${companyMark(o.company)}${fresh ? ' <em class="posted">Just posted</em>' : ''}${o.rush ? ' <em class="risk">Rush</em>' : ''} · ${o.photo?.over ? `Photograph the ${escapeHtml(o.photo.name)} at work${to === here ? ', here' : ` → ${place(to)}`} <small>at her yard over ${escapeHtml(o.photo.over)}, from within ${range(o.photo.within)} · then dock at any station</small>` : o.photo ? `Photograph a ${escapeHtml(o.photo.name)} <small>from within ${range(o.photo.within)} · then dock at any station</small>` : o.survey ? `Survey the moons of ${place(to)} <small>(${worldOf(to).moons.length}) · data to any Wexley-Yorozu station</small>` : `${o.qty} t ${goodName(o.good)} → ${place(to)}`}<br>
         <small>within ${o.jumps} jump${o.jumps === 1 ? '' : 's'} · <b class="pay">${o.pay.toLocaleString()} Cr</b>${payParts(c, o)}${o.needs !== 'Casual' ? ` · needs ${o.needs}` : ''}</small>${o.bond ? `<br><small class="bond">Bond ${o.bond.toLocaleString()} Cr, back on delivery</small>` : ''}
         <span class="actions"><button data-take="${o.id}" ${why ? `disabled title="${escapeHtml(why)}"` : ''}>Take</button></span>${why ? `<small class="why">${escapeHtml(why)}</small>` : ''}</li>`;
     })
     .join('');
+  // The newsroom's standing offer for the Falcon: nothing to take, no deadline, paid at the dock.
+  const fp = c.falconPhoto;
+  const falcon =
+    c.difficulty !== 'modern'
+      ? ''
+      : `<li class="standing-offer"><b class="company">The newsroom</b> · Standing offer: a photograph of the Falcon <small>from within ${range(FALCON_PHOTO.within)} · no deadline, nothing to take</small><br>
+        <small><b class="pay">${FALCON_PHOTO.pay.toLocaleString()} Cr</b> · ${fp?.owed ? 'You have the picture: paid when you next dock' : fp && now - fp.at < FALCON_PHOTO.every ? 'Paid. She is news again tomorrow' : 'paid when you next dock with the picture'}</small></li>`;
   const standings = COMPANY_IDS.filter((id) => (c.standing?.[id] ?? 0) !== 0)
     .map((id) => {
       const cost = amendsCost(standing(c, id));
@@ -383,7 +391,7 @@ export function renderContracts() {
     ${incidents ? `<h3>Incidents</h3><ul class="contracts">${incidents}</ul>` : ''}
     ${mine ? `<h3>Your contracts</h3><ul class="contracts">${mine}</ul>` : ''}
     <h3>On offer at ${escapeHtml(stationName(here).name)}</h3>
-    ${welcomeCard || specials || offers ? `<ul class="contracts">${welcomeCard}${specials}${offers}</ul>` : '<p class="meta">Nothing on the board. New work is posted every few minutes.</p>'}
+    ${welcomeCard || specials || offers || falcon ? `<ul class="contracts">${welcomeCard}${specials}${offers}${falcon}</ul>` : '<p class="meta">Nothing on the board. New work is posted every few minutes.</p>'}
     ${fileHtml || (fileButtons ? `<p class="files">${fileButtons}</p>` : '')}
     <p class="meta">Hold: ${+(free).toFixed(1)} t free · new work posted every few minutes${standings ? `<br>Standing: ${standings}` : ''}</p>
     <p class="market-message" aria-live="polite">${escapeHtml(contractMessage)}</p>`;
@@ -442,7 +450,7 @@ function onClick(e: MouseEvent) {
     if (offer && offer.id === wanted) recruiter = wanted = null; // the card you came for
     if (!offer) return;
     const why = take(c, offer, cargoCapacity(c, player.def.stats.cargo) - cargoTonnes(c));
-    contractMessage = why ?? (offer.photo ? `Assignment taken: photograph a ${offer.photo.name} from within ${range(offer.photo.within)}, then dock at any station` : offer.survey ? `Survey contract taken: the moons of ${destinationOf(offer).name}, data to any Wexley-Yorozu station` : `Contract taken: ${offer.qty} t ${cargoName(offer)} for ${destinationOf(offer).name}, loaded`);
+    contractMessage = why ?? (offer.photo?.over ? `Assignment taken: photograph the ${offer.photo.name} at her yard over ${offer.photo.over}, from within ${range(offer.photo.within)}, then dock at any station${offer.to.system === currentSystem().index ? '' : ` · ${offerCourse(c, offer.to.system)}`}` : offer.photo ? `Assignment taken: photograph a ${offer.photo.name} from within ${range(offer.photo.within)}, then dock at any station` : offer.survey ? `Survey contract taken: the moons of ${destinationOf(offer).name}, data to any Wexley-Yorozu station` : `Contract taken: ${offer.qty} t ${cargoName(offer)} for ${destinationOf(offer).name}, loaded`);
     if (!why) {
       const fitted = offer.photo ? '' : fitCompartment(c, offer);
       if (fitted) contractMessage += ` · ${fitted}`;

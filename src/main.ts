@@ -822,8 +822,10 @@ function scannerCaption(): string[] {
 function inView(): Seen[] {
   if (game.state !== 'flying') return [];
   const v = new THREE.Vector3();
-  return npcs
-    .map((n) => ({ ship: n.def.id, range: Math.round(n.obj.position.distanceTo(player.obj.position)), at: v.copy(n.obj.position).project(camera).toArray() }))
+  // The ships, and a Titanoboa at her yard (she isn't one of the ships that fly: measured from the yard's centre).
+  const things = [...npcs.map((n) => ({ ship: n.def.id, position: n.obj.position })), ...(flight.yardScene ? [{ ship: 'titanoboa', position: flight.yardScene.centre }] : [])];
+  return things
+    .map((n) => ({ ship: n.ship, range: Math.round(n.position.distanceTo(player.obj.position)), at: v.copy(n.position).project(camera).toArray() }))
     .filter((s) => Math.abs(s.at[0]) < 0.95 && Math.abs(s.at[1]) < 0.95 && s.at[2] < 1 && s.range < 12000)
     .map(({ ship, range }) => ({ ship, range }))
     .sort((a, b) => a.range - b.range)
@@ -837,7 +839,7 @@ function snapPhoto() {
   const ctx = momentContext();
   const seen = inView();
   // A photo assignment is answered the moment the camera fires; it pays at the dock.
-  const wanted = game.commander ? photographed(game.commander, seen) : [];
+  const wanted = game.commander ? photographed(game.commander, seen, currentSystem()) : [];
   if (wanted.length) saveCommander(game.commander!);
   sfx.shutter();
   const el = $('#photo-flash');

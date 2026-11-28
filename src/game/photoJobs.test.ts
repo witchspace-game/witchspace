@@ -68,3 +68,51 @@ describe('photo assignments', () => {
     expect(c.contracts).toEqual([]);
   });
 });
+
+describe('the Titanoboa and the Falcon as subjects', () => {
+  it('Wexley-Yorozu asks for the Titanoboa at her yard when one is building near, and only a photo taken there counts', async () => {
+    const { photoJobs, TITAN_WITHIN } = await import('./photoJobs');
+    const { yardsOf } = await import('./yards');
+    const { systemAt } = await import('../galaxy/generate');
+    const yard = yardsOf(0, NOW).find((y) => y.stage !== 'finished')!;
+    expect(yard).toBeTruthy();
+    const there = systemAt(0, yard.system);
+    let o: Contract | undefined;
+    let now = NOW;
+    // The yard's own station posts one within a few hours (while she is still building).
+    for (let i = 0; i < 40 && !o; i++) {
+      now = NOW + i * TICK;
+      o = photoJobs(newCommander('modern'), there, now).find((x) => x.photo?.ship === 'titanoboa');
+    }
+    expect(o, 'a Titanoboa assignment').toBeTruthy();
+    expect(o!.company).toBe('wy');
+    expect(o!.photo!.at).toBe(there.index);
+    expect(o!.label).toMatch(new RegExp(`over ${there.name}`));
+    const c = newCommander('modern');
+    expect(take(c, o!, 0)).toBeNull();
+    const seen = [{ ship: 'titanoboa', range: TITAN_WITHIN - 100 }];
+    // The same picture somewhere else is not the one asked for.
+    expect(photographed(c, seen, { galaxy: 0, index: (there.index + 1) % 256 })).toEqual([]);
+    expect(photographed(c, [{ ship: 'titanoboa', range: TITAN_WITHIN + 500 }], there)).toEqual([]);
+    expect(jobStrip(c, there)!.step.next).toMatch(/Fly to the yard/);
+    expect(photographed(c, seen, there)[0]).toMatch(/Titanoboa Wexley-Yorozu wanted/);
+    expect(deliver(c, lave, now)[0]).toMatch(/handed in/);
+  });
+
+  it('the newsroom pays for the Falcon without a contract, at the dock, once a day', async () => {
+    const { FALCON_PHOTO } = await import('./contracts');
+    const c = newCommander('modern');
+    const close = [{ ship: 'falcon', range: FALCON_PHOTO.within - 1 }];
+    expect(photographed(c, [{ ship: 'falcon', range: FALCON_PHOTO.within + 1 }], lave, NOW)).toEqual([]);
+    expect(photographed(c, close, lave, NOW)[0]).toMatch(/Falcon, on film/);
+    expect(photographed(c, close, lave, NOW + 1000)).toEqual([]);
+    const before = c.credits;
+    expect(deliver(c, lave, NOW)[0]).toMatch(/newsroom/);
+    expect(c.credits).toBe(before + FALCON_PHOTO.pay);
+    expect(deliver(c, lave, NOW)).toEqual([]);
+    expect(photographed(c, close, lave, NOW + FALCON_PHOTO.every - 1)).toEqual([]);
+    expect(photographed(c, close, lave, NOW + FALCON_PHOTO.every)).toHaveLength(1);
+    // Classic has no Falcon.
+    expect(photographed(newCommander('classic'), close, lave, NOW)).toEqual([]);
+  });
+});
