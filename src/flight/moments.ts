@@ -347,7 +347,7 @@ async function keepTrade(subject: string, credits: number, docking: boolean) {
 }
 
 /** Write a clip or photo into the flight log. Resolves with the logged moment, or null if there was no room. */
-export async function logMoment({ events, ctx }: MomentMeta, media: Pick<LoggedMoment, 'video' | 'photo' | 'poster' | 'seconds'>): Promise<LoggedMoment | null> {
+export async function logMoment({ events, ctx }: MomentMeta, media: Pick<LoggedMoment, 'video' | 'photo' | 'poster' | 'seconds' | 'seen'>): Promise<LoggedMoment | null> {
   const m: LoggedMoment = {
     id: `${ctx.when}-${Math.random().toString(36).slice(2, 8)}`,
     created: ctx.when,

@@ -76,6 +76,65 @@
       "minLength": 1,
       "maxLength": 40
     },
+    "suits": {
+      "description": "What the section is for: the job a Titan must be doing, the kind of world she must be at, or what must be happening there, for her to carry it. Leave it out and any Titan may carry it. Within one list any entry will do; every list given must be met.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "job": {
+          "description": "The work the Titan is there to do. Today every Titan builds a station; the first prison is proposed (docs/design/system-infrastructure.md).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "station",
+              "prison"
+            ]
+          }
+        },
+        "world": {
+          "description": "The kind of world: lawless (an anarchy or a feudal world), farming or industrial (its economy), low-tech (tech level 4 or less), high-tech (10 or more), ringed.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "lawless",
+              "farming",
+              "industrial",
+              "low-tech",
+              "high-tech",
+              "ringed"
+            ]
+          }
+        },
+        "condition": {
+          "description": "What is happening in the system when the Titan's work begins: one of the galaxy's events.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "famine",
+              "drought",
+              "plague",
+              "boom",
+              "strike",
+              "war",
+              "blockade",
+              "incursion",
+              "crackdown",
+              "lockdown",
+              "bloom"
+            ]
+          }
+        }
+      }
+    },
+    "brief": {
+      "description": "The brief this section answers, by its id (src/content/briefs.ts), e.g. \"prison-cells\". Leave it out for a section nobody asked for. A section that names a brief must meet it: its zone, couplings, what it suits, its size and its panel budget.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
     "inService": {
       "description": "When an accepted module goes into service. From this date (UTC), a share of new Titanoboa builds carry it; the first build that does is when it's first fitted, and its designer's commission falls due. Set by a maintainer on acceptance. Core modules have none.",
       "type": "object",

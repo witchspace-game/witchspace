@@ -2,6 +2,7 @@ import { shipModules } from '../content/moduleFiles';
 import type { ModuleDef } from '../content/types';
 import { systemAt } from '../galaxy/generate';
 import type { Commander } from './commander';
+import { inServiceOf, titansCarrying as carrying } from './fitted';
 import { buildsFrom, lineUpOf, type InService, type Yard } from './yards';
 
 // Paid on commission (docs/design/ship-the-titanoboa.md, Mark): Wexley-Yorozu
@@ -22,12 +23,10 @@ const dayOf = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const sameCallsign = (a: string, b: string) => a.trim().toLocaleUpperCase() === b.trim().toLocaleUpperCase();
 
 /** The community modules in service, in the order they went in. */
-export function inService(mods: readonly ModuleDef[] = shipModules): InService[] {
-  return mods
-    .filter((m) => m.inService)
-    .map((m) => ({ id: m.id, zone: m.zone, from: dayOf(m.inService!.from), replaces: m.inService!.replaces, share: m.inService!.share ?? 0.5 }))
-    .sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
-}
+export const inService = (mods: readonly ModuleDef[] = shipModules): InService[] => inServiceOf(mods);
+
+/** Where is mine? Every Titan at work at `now` that carries the section (game/fitted.ts, with the game's own module files). */
+export const titansCarrying = (id: string, now: number, mods: readonly ModuleDef[] = shipModules) => carrying(id, now, mods);
 
 /** A build's line-up, with the community modules in service. */
 export const lineUpFor = (y: Yard, mods: readonly ModuleDef[] = shipModules) => lineUpOf(y, inService(mods));

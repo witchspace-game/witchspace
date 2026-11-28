@@ -1,3 +1,57 @@
+/**
+ * How near the hull is at each pixel of a picture, so lines behind it can be left out: a solid ship,
+ * as the game draws her, where a bare wireframe shows every hidden edge. Nearer is larger.
+ */
+export class Depth {
+  private readonly z: Float32Array;
+
+  constructor(
+    readonly width: number,
+    readonly height: number,
+  ) {
+    this.z = new Float32Array(width * height).fill(-Infinity);
+  }
+
+  /** Fill a triangle given as [x, y, nearness] corners. */
+  tri(a: readonly number[], b: readonly number[], c: readonly number[]) {
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-9) return;
+    const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
+    const maxX = Math.min(this.width - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+    const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+    const maxY = Math.min(this.height - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const px = x + 0.5;
+        const py = y + 0.5;
+        const w0 = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) / area;
+        const w1 = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) / area;
+        const w2 = 1 - w0 - w1;
+        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+        const z = w0 * a[2] + w1 * b[2] + w2 * c[2];
+        const i = y * this.width + x;
+        if (z > this.z[i]) this.z[i] = z;
+      }
+    }
+  }
+
+  /** The hull's nearness around a point: the farthest of the pixels beside it, so a line lying on the hull's own edge still shows. */
+  at(x: number, y: number): number {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    let far = Infinity;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const px = cx + dx;
+        const py = cy + dy;
+        if (px < 0 || py < 0 || px >= this.width || py >= this.height) return -Infinity;
+        far = Math.min(far, this.z[py * this.width + px]);
+      }
+    }
+    return far;
+  }
+}
+
 // A tiny raster for the MCP server's ship previews: anti-aliased lines on a
 // dark background, encoded as PNG. The Worker has no canvas, and assistants
 // show PNGs more reliably than SVG. Uses CompressionStream, which Workers,
@@ -21,8 +75,8 @@ export class Raster {
     for (let k = 0; k < 3; k++) this.data[i + k] = Math.min(1, this.data[i + k] + c[k] * a);
   }
 
-  /** A line of a given width (pixels), soft-edged. */
-  line(x0: number, y0: number, x1: number, y1: number, color: [number, number, number], width = 1.6, alpha = 1) {
+  /** A line of a given width (pixels), soft-edged. `visible` says which parts of it show, by how far along it they are (0 to 1). */
+  line(x0: number, y0: number, x1: number, y1: number, color: [number, number, number], width = 1.6, alpha = 1, visible?: (t: number) => boolean) {
     const r = width / 2 + 1;
     const minX = Math.floor(Math.min(x0, x1) - r);
     const maxX = Math.ceil(Math.max(x0, x1) + r);
@@ -35,6 +89,7 @@ export class Raster {
       for (let x = Math.max(0, minX); x <= Math.min(this.width - 1, maxX); x++) {
         // Distance from the pixel centre to the segment.
         const t = Math.max(0, Math.min(1, ((x + 0.5 - x0) * dx + (y + 0.5 - y0) * dy) / len2));
+        if (visible && !visible(t)) continue;
         const px = x0 + t * dx - (x + 0.5);
         const py = y0 + t * dy - (y + 0.5);
         const d = Math.sqrt(px * px + py * py);
@@ -45,9 +100,10 @@ export class Raster {
   }
 
   /** The line again, wide and faint: a cheap glow. */
-  glowLine(x0: number, y0: number, x1: number, y1: number, color: [number, number, number]) {
-    this.line(x0, y0, x1, y1, color, 6, 0.12);
-    this.line(x0, y0, x1, y1, color, 1.8, 1);
+  glowLine(x0: number, y0: number, x1: number, y1: number, color: [number, number, number], visible?: (t: number) => boolean) {
+    this.line(x0, y0, x1, y1, color, 12, 0.05, visible);
+    this.line(x0, y0, x1, y1, color, 6, 0.12, visible);
+    this.line(x0, y0, x1, y1, color, 1.8, 1, visible);
   }
 
   /** Simple 3×5 pixel-font text, scaled: enough for a label or two. */

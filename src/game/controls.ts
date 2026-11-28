@@ -56,7 +56,7 @@ export function controlRows(scheme: boolean | 'bbc', o: { gimballed: boolean; mo
       ...(o.modern ? [['0', 'Transponder off / on: run dark, unidentified (police will hail you; it switches back on after a jump, or to dock when it\'s safe)']] : []),
       ...(o.modern
         ? [
-            ['L', 'Hail the ship in your sights (or the station, within 5 km; anywhere with a comms array)'],
+            ['L', 'Hail the ship in your sights; with nobody there, the nearest ship in range, and again for the next (then the station, within 5 km; anywhere with a comms array)'],
             ["'", 'Radio log: open / close'],
             ['Enter', 'Accept the latest offer on the radio'],
             ['`', 'Emergency beacon: Mayday, out of fuel, hull failing, request escort (1–4 to send)'],
@@ -126,7 +126,7 @@ export const PHONE_DRAWER: Record<string, string> = {
   KeyG: 'Galaxy map: see where you can go, and choose your destination.',
   KeyU: 'Surrender to the police: the ship stops itself, then 5 seconds (a fine, and your record is cleared).',
   KeyB: 'Energy bomb: destroys every ship within 6 km, whoever they are. Single use.',
-  KeyL: 'Hail the ship in your sights, or the station within 5 km.',
+  KeyL: 'Hail the ship in your sights, or the nearest in range; again for the next, then the station.',
   Backquote: 'Emergency beacon: a Mayday, out of fuel, hull failing, or a call for an escort.',
   Digit9: 'Survey autopilot: flies to whatever is left to survey or find here, and holds you in range.',
   Digit0: 'Transponder off or on: run dark, unidentified. Police will hail you; it switches back on after a jump.',

@@ -278,6 +278,10 @@ function playerHoldValue(): number {
   return Object.entries(cmdr().cargo).reduce((v, [id, q]) => v + q * (prices.get(id) ?? 0), 0);
 }
 
+/** Hailing with nobody in your sights goes round the ships in range, nearest first: which turn, and when. */
+let hailRound = { at: -Infinity, turn: -1 };
+const HAIL_AGAIN = 8000; // ms
+
 /** L: hail the ship in your sights (or your missile's target); with nothing there, the station. */
 export function hailTarget() {
   // An answer to your own hail is worth seeing (Mark: the Hail button "doesn't really do anything I can
@@ -287,7 +291,13 @@ export function hailTarget() {
     radio(kind, from, text, { urgency: 'worth', ...(isTouch ? { urgent: true, flash: 4 } : {}), ...o });
   if (!modern()) return flash('Classic rules: only the station talks to you', 1.5);
   const pos = player.obj.position;
-  const npc = (flight.locked && npcs.includes(flight.locked) ? flight.locked : null) ?? sightedNpc(RADIO_RANGE, isTouch ? 14 : 8);
+  const aimed = (flight.locked && npcs.includes(flight.locked) ? flight.locked : null) ?? sightedNpc(RADIO_RANGE, isTouch ? 14 : 8);
+  // With nobody in your sights, the nearest ship in radio range answers, not the station every time
+  // (Mark, 28 November 2026); hail again within a few seconds for the next nearest, and the station after the last.
+  const inRange = aimed ? [] : npcs.filter((n) => n.obj.position.distanceTo(pos) <= RADIO_RANGE).sort((a, b) => a.obj.position.distanceTo(pos) - b.obj.position.distanceTo(pos));
+  const turn = aimed || performance.now() - hailRound.at > HAIL_AGAIN ? 0 : hailRound.turn + 1;
+  hailRound = { at: performance.now(), turn: aimed ? -1 : turn };
+  const npc = aimed ?? inRange[turn] ?? null;
   sfx.beep();
   if (npc) {
     const sp = speakerOf(npc);
@@ -315,7 +325,7 @@ export function hailTarget() {
   }
   const d = pos.distanceTo(station.root.position);
   const name = stationName(currentSystem()).name;
-  if (d > CLEARANCE_RANGE && !hasArray()) return answer('station', 'Radio', `Nothing in your sights, and ${name} is out of range: traffic control answers within ${CLEARANCE_RANGE / 1000} km`);
+  if (d > CLEARANCE_RANGE && !hasArray()) return answer('station', 'Radio', `Nobody in radio range, and ${name} is out of range: traffic control answers within ${CLEARANCE_RANGE / 1000} km`);
   answer('station', name, hailReply('station', hailContext(minute())).text);
 }
 

@@ -5,6 +5,7 @@
 // over a data bundle, so the Worker (server/src/mcp.ts), the local server
 // (tools/mcp.ts) and the tests all use the same code. Read-only.
 
+import { BRIEFS, briefById, openBriefs, startFrom } from '../content/briefs';
 import { checkGeometry, deriveEdges, signedVolume } from '../content/geometry';
 import { assemble, canCouple, centresOf, COUPLING, moduleCheck, ZONES } from '../content/modules';
 import { NOT_FLOWN, slotProblem } from '../content/slot';
@@ -13,7 +14,7 @@ import { distanceLy, ECONOMIES, galaxy, GOVERNMENTS, systemsWithin, type StarSys
 import { stationName } from '../galaxy/stationNames';
 import { describeWorld, worldOf } from '../game/explore';
 import { galaxyNow } from './galaxyNow';
-import { base64, Raster } from './png';
+import { base64, Depth, Raster } from './png';
 import { VIEWER_HTML, VIEWER_MIME, VIEWER_URI, type ViewerModel } from './viewer';
 
 /** A design document, as tools/docs.ts reads it (declared here so the Worker needn't load Node's file system). */
@@ -143,6 +144,8 @@ export function validateModule(m: ModuleDef, data: McpData) {
     const { fore, aft } = neighbours(m, data);
     if (m.couples.fore && !fore.length) warnings.push(`line-up: no module in the fleet can sit ahead of a ${m.zone} module. Zones run ${ZONES.join(', ')}, prow to stern.`);
     if (m.couples.aft && !aft.length) warnings.push(`line-up: no module in the fleet can sit behind a ${m.zone} module.`);
+    if (m.suits?.job && !m.suits.job.includes('station')) warnings.push(`suits: no Titan does that work in the game yet (every Titan builds a station today), so it has nowhere to be built until one does. The first prison is proposed: https://witchspace.org.uk/design/system-infrastructure/`);
+    if (!m.suits && m.designer !== 'Witchspace') warnings.push('suits: say what it\'s for if it isn\'t for every Titan: "suits": { "world": ["lawless"] } or { "condition": ["plague"] }. The module schema lists the choices.');
     if ((m.description ?? '').length < 40) warnings.push('description: one sentence, in Wexley-Yorozu\'s catalogue voice, saying what it does for the yard.');
     if (m.credits && !m.credits.aiAssisted) warnings.push('credits: if an assistant helped make this, set credits.aiAssisted to true (AGENTS.md).');
     warnings.push('homage: the geometry must be original. Evoke an idea; never trace a design from a film, a game or anyone\'s drawings.');
@@ -169,61 +172,107 @@ function view(v: Vec3, yaw: number, pitch: number): Vec3 {
 }
 
 /**
- * Four views of the ship (three-quarter, front, side, top), each with a Cobra Mk III's outline at the
- * same scale, or with `beside` in its place (a module's neighbours in a line-up).
+ * Six views of the ship as the game shows her: a solid hull with the lines behind it left out, and a
+ * soft glow. Three-quarter, from behind, from below, front, side and top; a Cobra Mk III sits beside
+ * her in the top view at the same scale, and a corner shows her at thumbnail size. With `beside`
+ * (a module's neighbours in a line-up) that is drawn in grey in place, in every view, see-through.
  */
 export async function previewShip(ship: ShipDef, data: McpData, beside?: { name: string; def: ShipDef }): Promise<Uint8Array> {
   const W = 1200;
   const H = 840;
+  const TOP = 40;
   const r = new Raster(W, H);
   const fleetCobra = data.ships.find((s) => s.id === 'cobra-mk3');
-  const cobra = beside ? beside.def : fleetCobra && fleetCobra.id !== ship.id ? fleetCobra : undefined;
+  const cobra = !beside && fleetCobra && fleetCobra.id !== ship.id ? fleetCobra : undefined;
   const views: [string, number, number][] = [
     ['THREE-QUARTER', -0.75, 0.42],
-    ['FRONT', Math.PI, 0],
+    ['FROM BEHIND', Math.PI - 0.7, 0.36],
+    ['FROM BELOW', -0.6, -0.4],
+    ['FRONT', 0, 0],
     ['SIDE', -Math.PI / 2, 0],
-    ['TOP', 0, Math.PI / 2],
+    [cobra ? 'TOP, COBRA MK III BESIDE HER' : 'TOP', Math.PI, Math.PI / 2],
   ];
-  const all = [...ship.geometry.vertices, ...(cobra?.geometry.vertices ?? [])];
-  const extent = Math.max(1, ...all.map((v) => Math.hypot(...v)));
-  const cellW = W / 2;
-  const cellH = (H - 40) / 2;
-  const scale = (Math.min(cellW, cellH) * 0.42) / extent;
+  const cellW = W / 3;
+  const cellH = (H - TOP) / 2;
   const color = rgb(ship.style?.lineColor);
-  const draw = (def: ShipDef, cx: number, cy: number, yaw: number, pitch: number, c: [number, number, number], ghost: boolean) => {
-    const vs = def.geometry.vertices.map((v) => view(v, yaw, pitch));
-    const p = (v: Vec3) => [cx + v[0] * scale, cy - v[1] * scale] as const;
-    for (const [a, b] of deriveEdges(def.geometry.faces)) {
-      if (!vs[a] || !vs[b]) continue;
-      const [x0, y0] = p(vs[a]);
-      const [x1, y1] = p(vs[b]);
-      if (ghost) r.line(x0, y0, x1, y1, c, 1, 0.35);
-      else r.glowLine(x0, y0, x1, y1, c);
-    }
-    const d = def.geometry.details;
-    if (d && !ghost) {
-      const dv = d.vertices.map((v) => view(v, yaw, pitch));
-      for (const [a, b] of d.lines) {
-        if (!dv[a] || !dv[b]) continue;
-        const [x0, y0] = p(dv[a]);
-        const [x1, y1] = p(dv[b]);
-        r.line(x0, y0, x1, y1, c, 1.2, 0.7);
-      }
+  const GREY: [number, number, number] = [0.6, 0.65, 0.75];
+  // Each ship turns about the middle of its own box.
+  const boxOf = (vs: Vec3[]) => [0, 1, 2].map((i) => [Math.min(...vs.map((v) => v[i])), Math.max(...vs.map((v) => v[i]))]);
+  const centred = (def: ShipDef) => {
+    const mid = boxOf(def.geometry.vertices).map(([lo, hi]) => (lo + hi) / 2);
+    const move = (v: Vec3): Vec3 => [v[0] - mid[0], v[1] - mid[1], v[2] - mid[2]];
+    return { vertices: def.geometry.vertices.map(move), faces: def.geometry.faces, details: def.geometry.details ? { vertices: def.geometry.details.vertices.map(move), lines: def.geometry.details.lines } : undefined };
+  };
+  const hull = beside ? { vertices: ship.geometry.vertices, faces: ship.geometry.faces, details: ship.geometry.details } : centred(ship);
+  const reach = (vs: Vec3[]) => Math.max(1, ...vs.map((v) => Math.hypot(...v)));
+  const extent = reach([...hull.vertices, ...(beside?.def.geometry.vertices ?? [])]);
+  const size = boxOf(ship.geometry.vertices).map(([lo, hi]) => hi - lo);
+  const fit = (Math.min(cellW, cellH) * 0.44) / extent;
+
+  /** One solid ship in a box of the picture: its faces hide what's behind them, then its edges and details are drawn where they show. */
+  const solid = (g: { vertices: Vec3[]; faces: number[][]; details?: { vertices: Vec3[]; lines: [number, number][] } }, x0: number, y0: number, w: number, h: number, cx: number, cy: number, yaw: number, pitch: number, scale: number, c: [number, number, number], thin = false) => {
+    const depth = new Depth(Math.ceil(w), Math.ceil(h));
+    const at = (v: Vec3) => {
+      const t = view(v, yaw, pitch);
+      return [cx - x0 + t[0] * scale, cy - y0 - t[1] * scale, t[2]] as const;
+    };
+    const vs = g.vertices.map(at);
+    for (const f of g.faces) for (let i = 1; i < f.length - 1; i++) if (vs[f[0]] && vs[f[i]] && vs[f[i + 1]]) depth.tri(vs[f[0]], vs[f[i]], vs[f[i + 1]]);
+    const slack = reach(g.vertices) * 0.006;
+    const seg = (a: readonly number[], b: readonly number[], detail: boolean) => {
+      const shows = (t: number) => a[2] + (b[2] - a[2]) * t >= depth.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) - slack;
+      if (thin || detail) r.line(a[0] + x0, a[1] + y0, b[0] + x0, b[1] + y0, c, thin ? 1.1 : 1.2, thin ? 1 : 0.7, shows);
+      else r.glowLine(a[0] + x0, a[1] + y0, b[0] + x0, b[1] + y0, c, shows);
+    };
+    for (const [a, b] of deriveEdges(g.faces)) if (vs[a] && vs[b]) seg(vs[a], vs[b], false);
+    if (g.details && !thin) {
+      const dv = g.details.vertices.map(at);
+      for (const [a, b] of g.details.lines) if (dv[a] && dv[b]) seg(dv[a], dv[b], true);
     }
   };
+  /** A see-through outline in grey, for a module's neighbours. */
+  const ghost = (def: ShipDef, cx: number, cy: number, yaw: number, pitch: number) => {
+    const vs = def.geometry.vertices.map((v) => view(v, yaw, pitch));
+    for (const [a, b] of deriveEdges(def.geometry.faces)) if (vs[a] && vs[b]) r.line(cx + vs[a][0] * fit, cy - vs[a][1] * fit, cx + vs[b][0] * fit, cy - vs[b][1] * fit, GREY, 1, 0.35);
+  };
+
   views.forEach(([label, yaw, pitch], i) => {
-    const cx = (i % 2) * cellW + cellW / 2;
-    const cy = 40 + Math.floor(i / 2) * cellH + cellH / 2;
-    if (cobra) draw(cobra, cx, cy, yaw, pitch, [0.6, 0.65, 0.75], true);
-    draw(ship, cx, cy, yaw, pitch, color, false);
-    r.text(label, (i % 2) * cellW + 16, 48 + Math.floor(i / 2) * cellH, 3, [0.55, 0.6, 0.7]);
+    const x0 = (i % 3) * cellW;
+    const y0 = TOP + Math.floor(i / 3) * cellH;
+    const cx = x0 + cellW / 2;
+    const cy = y0 + cellH / 2 + 8;
+    if (beside) ghost(beside.def, cx, cy, yaw, pitch);
+    if (cobra && i === 5) {
+      // Side by side at one scale, so her size is plain.
+      const c = centred(cobra);
+      const wide = (vs: Vec3[]) => Math.max(...vs.map((v) => Math.abs(v[0])));
+      const tall = (vs: Vec3[]) => Math.max(...vs.map((v) => Math.abs(v[2])));
+      const gap = 14;
+      const both = Math.min((cellW - 40 - gap) / (2 * (wide(hull.vertices) + wide(c.vertices))), (cellH - 70) / (2 * Math.max(tall(hull.vertices), tall(c.vertices))));
+      const left = cx - (wide(hull.vertices) + wide(c.vertices)) * both - gap / 2;
+      solid(hull, x0, y0, cellW, cellH, left + wide(hull.vertices) * both, cy, yaw, pitch, both, color);
+      solid(c, x0, y0, cellW, cellH, left + 2 * wide(hull.vertices) * both + gap + wide(c.vertices) * both, cy, yaw, pitch, both, GREY);
+    } else {
+      solid(hull, x0, y0, cellW, cellH, cx, cy, yaw, pitch, fit, color);
+    }
+    r.text(label, x0 + 14, y0 + 10, 2, [0.55, 0.6, 0.7]);
   });
   // Grid lines between the views.
-  r.line(cellW, 40, cellW, H, [0.2, 0.25, 0.3], 1, 0.6);
-  r.line(0, 40 + cellH, W, 40 + cellH, [0.2, 0.25, 0.3], 1, 0.6);
-  r.text(`${ship.name ?? ship.id}`.slice(0, 40), 16, 12, 4, color);
-  const greyLabel = `GREY: ${beside ? beside.name : 'COBRA MK III FOR SCALE'}`.toUpperCase().slice(0, 60);
-  if (cobra) r.text(greyLabel, W - 16 - greyLabel.length * 8, 16, 2, [0.6, 0.65, 0.75]);
+  for (const x of [cellW, cellW * 2]) r.line(x, TOP, x, H, [0.2, 0.25, 0.3], 1, 0.6);
+  r.line(0, TOP + cellH, W, TOP + cellH, [0.2, 0.25, 0.3], 1, 0.6);
+  r.text(`${ship.name ?? ship.id}`.slice(0, 28), 16, 10, 4, color);
+  if (beside) {
+    const greyLabel = `GREY: ${beside.name}`.toUpperCase().slice(0, 60);
+    r.text(greyLabel, W - 16 - greyLabel.length * 8, 16, 2, GREY);
+  } else {
+    // Her at the size of a thumbnail: can you still tell what she is?
+    const box = 84;
+    const bx = W - box - 10;
+    solid(hull, bx, TOP + 6, box, box, bx + box / 2, TOP + 6 + box / 2, views[0][1], views[0][2], (box * 0.46) / extent, color, true);
+    r.text('AS A THUMBNAIL', W - 16 - 14 * 8, TOP + box + 10, 2, [0.55, 0.6, 0.7]);
+    const facts = `${Math.round(size[2])} M LONG  ${Math.round(size[0])} M ACROSS  ${Math.round(size[1])} M TALL  ${ship.geometry.vertices.length} POINTS  ${ship.geometry.faces.length} PANELS`;
+    r.text(facts, W - 16 - facts.length * 8, 16, 2, GREY);
+  }
   return r.png();
 }
 
@@ -391,7 +440,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'preview_ship',
     title: 'Draw a ship',
-    description: 'Draw a ship file as glowing wireframe in four views (three-quarter, front, side, top), with a Cobra Mk III in grey at the same scale. Returns a PNG. Use it to see the shape before and after changes.',
+    description: 'Draw a ship file as the game shows her: a solid hull in glowing lines, with the lines behind it hidden, in six views (three-quarter, from behind, from below, front, side, top). A Cobra Mk III sits beside her in the top view at the same scale, and a corner shows her at thumbnail size. Returns a PNG. Look at it after every change: a good ship is clean, with few panels, and still reads as herself in the thumbnail.',
     inputSchema: SHIP_INPUT,
     run: async (args, data) => {
       const { ship, error } = shipArg(args);
@@ -399,7 +448,7 @@ export const TOOLS: Tool[] = [
       if (!Array.isArray(ship.geometry?.vertices) || !Array.isArray(ship.geometry?.faces)) return text('The ship needs geometry.vertices and geometry.faces to draw.', true);
       if (ship.geometry.vertices.length > 2000) return text('Too many vertices to draw (2,000 at most).', true);
       const png = await previewShip(ship, data);
-      return { content: [{ type: 'image', data: base64(png), mimeType: 'image/png' }, { type: 'text', text: `${ship.name ?? ship.id}: ${ship.geometry.vertices.length} vertices, ${ship.geometry.faces.length} faces. Nose points down the page in the top view.` }] };
+      return { content: [{ type: 'image', data: base64(png), mimeType: 'image/png' }, { type: 'text', text: `${ship.name ?? ship.id}: ${ship.geometry.vertices.length} vertices, ${ship.geometry.faces.length} faces. The nose points up the page in the top view, with a Cobra Mk III beside her for scale.` }] };
     },
   },
   {
@@ -425,7 +474,7 @@ export const TOOLS: Tool[] = [
       const problems = validateModule(m, data).errors;
       if (problems.length) return text(`Fix these first (validate_module explains each):\n${problems.join('\n')}`, true);
       const { png, lineUp } = await previewModule(m, data);
-      return { content: [{ type: 'image', data: base64(png), mimeType: 'image/png' }, { type: 'text', text: `${m.name ?? m.id}: ${m.geometry.vertices.length} vertices, ${m.geometry.faces.length} faces, ${m.length} m long, shown in a line-up of ${lineUp.join(' → ')} (prow to stern). The prow points down the page in the top view.` }] };
+      return { content: [{ type: 'image', data: base64(png), mimeType: 'image/png' }, { type: 'text', text: `${m.name ?? m.id}: ${m.geometry.vertices.length} vertices, ${m.geometry.faces.length} faces, ${m.length} m long, shown in a line-up of ${lineUp.join(' → ')} (prow to stern). The prow points up the page in the top view.` }] };
     },
   },
   {
@@ -456,6 +505,29 @@ export const TOOLS: Tool[] = [
     run: (args, data) => {
       const s = data.ships.find((x) => x.id === args.id);
       return s ? json(s) : text(`No ship "${String(args.id)}". Ids: ${data.ships.map((x) => x.id).join(', ')}`, true);
+    },
+  },
+  {
+    name: 'briefs',
+    title: "What's wanted",
+    description: "The briefs: things Witchspace is asking someone to design, each said precisely enough to design to. Who it's for, what it is in the company's own words, a sentence of story to start from, its limits (size in metres and a panel budget: one clear shape, never busy), and the first lines of the file. Today they are the six sections of the first prison: a Titanoboa builds it, her working sections move on, and these stay and run it. The community is designing it one section at a time. Pass an id for one brief. Offer the person a choice, then design to the one they pick: validate_module checks a section against its brief.",
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'A brief\'s id, e.g. "prison-cells". Leave it out for them all.' } } },
+    run: (args, data) => {
+      if (typeof args.id === 'string' && !briefById(args.id)) return text(`No brief "${args.id}". Ids: ${BRIEFS.map((b) => b.id).join(', ')}`, true);
+      const open = new Set(openBriefs(data.modules).map((b) => b.id));
+      return json(
+        BRIEFS.filter((b) => !args.id || b.id === args.id).map((b) => ({
+          id: b.id,
+          title: b.title,
+          for: b.for,
+          status: open.has(b.id) ? 'open: nobody has designed it yet' : 'filled: a section answering it is in service (a better one is still welcome)',
+          catalogue: b.catalogue,
+          starter: b.starter,
+          limits: { lengthMetres: b.limits.length, acrossMetres: b.limits.across, tallMetres: b.limits.tall, panelsAtMost: b.limits.panels },
+          startTheFileWith: startFrom(b),
+          page: 'https://witchspace.org.uk/design/system-infrastructure/',
+        })),
+      );
     },
   },
   {

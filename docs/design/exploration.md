@@ -104,6 +104,14 @@ A derelict's log points somewhere. Follow it and the next find continues the sto
 - **On the Station tab:** trails under way, how far along, and where the last clue pointed.
 - **Said plainly** *(Mark: "am I actually on a trail or not?", 9 November 2026)*. A trail's later steps show on the HUD as **Trail signal · <trail>** in gold, not as a plain Signal. Finding a step puts a gold line on its log: *Trail · A debt unpaid · 2 of 5 found · next: Razaar · course set*. When the log closes, the ship's computer says it again as a heads-up into the radio (see [radio and comms](radio-and-comms.md)). The course is set only if you have none of your own: otherwise it's kept and you're told where the trail goes. The galaxy chart marks each trail's next system with a gold diamond, shows a Trail row on it, and lists your trails. Every signal's log, trail or not, is kept in Messages to read again when docked.
 
+### A signal should lead somewhere *(playtest, Mark, 28 November 2026)*
+
+Mark: *"I have visited several buoys and signals around different systems. Even though, when I get close, it gives me a message on screen, it never gives me any directions anywhere else to go on a further adventure."*
+
+That's the game as built. About half the systems have a signal, and nearly all of them are one-offs: a derelict, a beacon or a wreck field with a log to read and sometimes cargo. Only a trail's steps point onward, and there are 16 trails in a galaxy of 256 systems, so most signals a commander finds are dead ends. The logs even name a neighbouring system, and nothing comes of it.
+
+**To fix (proposed):** every signal gives you somewhere to go next. The log's named system is a real lead, said plainly by the ship's computer as a trail's is (*"Lead: Diso · course set"*): the nearest trail's first step, a wreck worth salvaging, the station where someone is waiting to hear, or a ship or a world worth a photograph ([photo assignments](flight-recorder.md#photo-assignments-the-reason-the-camera-exists-mark-28-november-2026)).
+
 ### Trails need kit *(idea, Mark, 11 November 2026)*
 
 Mark: *"These trails need a little more thought. For example, would having an extended fuel range allowing that extra distance be part of a successful trail? This would mean you need to purchase the upgrade to complete the trail. This idea could be expanded."*

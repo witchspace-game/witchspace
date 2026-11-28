@@ -2336,6 +2336,8 @@ body.killcam-open > :not(#neo):not(#retro):not(#killcam):not(.ws-share) { visibi
 .ws-share-close svg { width: 100%; height: 100%; }
 .ws-share-card { margin: 0 0 14px; overflow: hidden; border: 1px solid var(--edge); border-radius: 2px; background: #000; }
 .ws-share-card video, .ws-share-card img { display: block; width: 100%; max-height: 46vh; object-fit: contain; background: #000; }
+/* Touch and hold the picture to save it to Photos: the phone's own menu, allowed here though the game turns it off elsewhere. */
+.ws-share-card img { -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto; }
 .ws-share-card figcaption { display: grid; gap: 2px; padding: 10px 12px; background: rgba(0, 12, 8, 0.92); }
 .ws-share-card strong { font-size: 16px; line-height: 1.25; }
 .ws-share-card span { color: var(--accent); font-size: 13px; letter-spacing: 0.08em; }

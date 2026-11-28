@@ -1,4 +1,6 @@
-import type { ShipDef, Vec3 } from '../content/types';
+import { suitsTitan, type TitanFacts } from '../content/modules';
+import type { ShipDef, Suits, Vec3, WorldKind } from '../content/types';
+import { activeEvent } from '../economy/events';
 import { deriveEdges } from '../content/geometry';
 import { distanceLy, galaxy, systemAt, type StarSystem } from '../galaxy/generate';
 import { hash } from '../economy/seed';
@@ -236,6 +238,25 @@ export interface InService {
   from: number;
   replaces?: string;
   share: number;
+  /** What it's for: only a Titan it suits carries it. */
+  suits?: Suits;
+}
+
+/** The kinds of world a system is, for choosing a Titan's sections. */
+export function worldKinds(s: StarSystem): WorldKind[] {
+  const kinds: WorldKind[] = [];
+  if (s.government <= 1) kinds.push('lawless');
+  kinds.push(s.economy >= 4 ? 'farming' : 'industrial');
+  if (s.techLevel <= 4) kinds.push('low-tech');
+  if (s.techLevel >= 10) kinds.push('high-tech');
+  if (worldOf(s).rings) kinds.push('ringed');
+  return kinds;
+}
+
+/** What a yard's Titan is doing and where: she builds a station, at this world, with whatever was happening there when she began. */
+export function titanFacts(y: Yard): TitanFacts {
+  const s = systemAt(y.galaxy, y.system);
+  return { job: 'station', world: worldKinds(s), condition: activeEvent(s, y.start)?.type ?? null };
 }
 
 /** Zones, prow to stern (src/content/modules.ts has the same list). */
@@ -245,14 +266,17 @@ const CORE_ZONES: Record<string, string> = { maw: 'intake', furnace: 'industry',
 
 /**
  * Which line-up a build uses: about one in three carries a science module, and
- * community modules in service when it began take their share. Same for everyone.
+ * community modules in service when it began take their share, where they suit
+ * the world and the work (docs/design/system-infrastructure.md). Same for everyone.
  */
 export function lineUpOf(y: Yard, extras: readonly InService[] = []): string[] {
   const seed = systemAt(y.galaxy, y.system);
   const line = [...(hash(seed, 905, y.build & 0xffff) < 1 / 3 ? SCIENCE_LINE_UP : STANDARD_LINE_UP)];
   const zones = new Map(Object.entries(CORE_ZONES));
+  const facts = extras.some((m) => m.suits) ? titanFacts(y) : null;
   for (const m of extras) {
     if (y.start < m.from || hash(seed, 906 + saltOf(m.id), y.build & 0xffff) >= m.share) continue;
+    if (facts && !suitsTitan(m.suits, facts)) continue;
     zones.set(m.id, m.zone);
     if (m.replaces) {
       const i = line.indexOf(m.replaces);

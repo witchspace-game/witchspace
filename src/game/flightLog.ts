@@ -28,6 +28,8 @@ export interface LoggedMoment {
   saved: boolean;
   /** The kill cam's track (game/track.ts), gzipped: kept with a death, so the fight can be watched from outside. */
   track?: Blob;
+  /** A photo: the ships in view when the camera fired, and how far off (metres). What a photo assignment is judged by. */
+  seen?: { ship: string; range: number }[];
   /** When the trip it was kept on began (the launch), so the log can show it trip by trip. */
   trip?: number;
 }

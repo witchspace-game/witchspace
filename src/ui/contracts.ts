@@ -5,7 +5,8 @@ import { sfx } from '../audio/sound';
 import { cargoCapacity, cargoTonnes, fuelCapacity, loadCommander, saveCommander, type Commander } from '../game/commander';
 import { fitCompartment } from '../game/compartment';
 import { currentAccount } from '../net/account';
-import { abandon, amendsCost, board, TICK, SIGNING_BONUS, welcome, cannotTake, cargoName, collect, DANGEROUS, destinationOf, jumpsBetween, courseRoute, makeAmends, standing, surveyDone, take, type Contract } from '../game/contracts';
+import { range } from '../game/jobs';
+import { abandon, amendsCost, board, photoBoard, TICK, SIGNING_BONUS, welcome, cannotTake, cargoName, collect, DANGEROUS, destinationOf, jumpsBetween, courseRoute, makeAmends, standing, surveyDone, take, type Contract } from '../game/contracts';
 import { ADRIFT_HOLD, assignmentFor, offerFor, companyHere, decide, incidentChoices, type Choice, fileOn, RIVAL, rivalPrice, sellToRival, type Message } from '../game/assignments';
 import { COMPANIES, COMPANY_IDS, standingName, type CompanyId } from '../game/companies';
 import { isSurveyed, worldOf } from '../game/explore';
@@ -143,7 +144,9 @@ export function boardSeen() {
 }
 /** The board as it was last drawn, so a new post can be noticed while you're docked. */
 let boardKey = '';
-const newOffers = (c: Commander, here: StarSystem, now: number) => board(c, here, now).filter((o) => (o.posted ?? 0) > boardSeenAt).length;
+/** The station's board: the companies' haulage and surveys, and a photo assignment when one is up. */
+const wholeBoard = (c: Commander, here: StarSystem, now: number) => [...board(c, here, now), ...photoBoard(c, here, now)];
+const newOffers = (c: Commander, here: StarSystem, now: number) => wholeBoard(c, here, now).filter((o) => (o.posted ?? 0) > boardSeenAt).length;
 
 /**
  * Set a course to a system, however many jumps away: the first hop now, the
@@ -343,6 +346,10 @@ export function renderContracts() {
         <small>Reserved over the comms array · waiting at ${escapeHtml(stationName(from).name)}, ${escapeHtml(from.name)} · ${wait} · ${a.pay.toLocaleString()} Cr on delivery, ${a.jumps} jumps from loading</small>
         <span class="actions">${here_ ? `<button data-collect="${a.id}" ${fits ? '' : `disabled title="Needs ${a.qty} t free"`}>Load · ${a.qty} t</button>` : c.target === from.index ? '<span class="on-course">On course</span>' : `<button data-course="${from.index}">Set course</button>`}<button data-abandon="${a.id}" title="The company gives it to someone else, and remembers">Abandon</button></span>${here_ && !fits ? `<small class="why">Make ${+(a.qty - free).toFixed(1)} t more room in the hold to load it</small>` : ''}</li>`;
       }
+      if (a.photo)
+        return `<li class="${a.id === justTaken ? 'fresh' : ''}">${companyMark(a.company)} · Photograph a ${escapeHtml(a.photo.name)} from within ${range(a.photo.within)}<br>
+        <small>${a.jumpsLeft >= 0 ? `${a.jumpsLeft} jump${a.jumpsLeft === 1 ? '' : 's'} left` : '<span class="late">late: half pay</span>'} · ${a.photoTaken ? 'You have the picture: paid when you next dock' : 'Get one in view and tap the camera'} · ${a.pay.toLocaleString()} Cr</small>
+        <span class="actions"><button data-abandon="${a.id}" title="The company remembers">Abandon</button></span></li>`;
       const what = a.survey
         ? `Survey the moons of ${place(to)}<br><small>${left} · ${worldOf(to).moons.filter((_, i) => isSurveyed(c, to, `moon${i}`)).length} of ${worldOf(to).moons.length} surveyed${surveyDone(c, a) ? ' · hand in at any Wexley-Yorozu station' : ''} · ${a.pay.toLocaleString()} Cr</small>`
         : `${a.qty} t ${escapeHtml(cargoName(a))} → ${place(to)}<br><small>${left} · ${a.pay.toLocaleString()} Cr on delivery${a.bondPaid ? ` · your ${a.bondPaid.toLocaleString()} Cr bond with it` : ''}</small>`;
@@ -350,7 +357,7 @@ export function renderContracts() {
         <span class="actions">${k && where!.index !== here.index ? `<button data-course="${where!.index}">Set course</button>` : course}${sale}<button data-abandon="${a.id}" title="The company takes its cargo back, and remembers">Abandon</button></span></li>`;
     })
     .join('');
-  const onBoard = board(c, here, now);
+  const onBoard = wholeBoard(c, here, now);
   const sought = wanted ? onBoard.find((o) => o.id === wanted) : undefined;
   boardSeenAt = now;
   boardKey = onBoard.map((o) => o.id).join();
@@ -359,7 +366,7 @@ export function renderContracts() {
       const to = destinationOf(o);
       const why = cannotTake(c, o, free);
       const fresh = o.posted !== undefined && now - o.posted < TICK;
-      return `<li class="${o === sought ? 'fresh sought' : ''}">${companyMark(o.company)}${fresh ? ' <em class="posted">Just posted</em>' : ''}${o.rush ? ' <em class="risk">Rush</em>' : ''} · ${o.survey ? `Survey the moons of ${place(to)} <small>(${worldOf(to).moons.length}) · data to any Wexley-Yorozu station</small>` : `${o.qty} t ${goodName(o.good)} → ${place(to)}`}<br>
+      return `<li class="${o === sought ? 'fresh sought' : ''}">${companyMark(o.company)}${fresh ? ' <em class="posted">Just posted</em>' : ''}${o.rush ? ' <em class="risk">Rush</em>' : ''} · ${o.photo ? `Photograph a ${escapeHtml(o.photo.name)} <small>from within ${range(o.photo.within)} · then dock at any station</small>` : o.survey ? `Survey the moons of ${place(to)} <small>(${worldOf(to).moons.length}) · data to any Wexley-Yorozu station</small>` : `${o.qty} t ${goodName(o.good)} → ${place(to)}`}<br>
         <small>within ${o.jumps} jump${o.jumps === 1 ? '' : 's'} · <b class="pay">${o.pay.toLocaleString()} Cr</b>${payParts(c, o)}${o.needs !== 'Casual' ? ` · needs ${o.needs}` : ''}</small>${o.bond ? `<br><small class="bond">Bond ${o.bond.toLocaleString()} Cr, back on delivery</small>` : ''}
         <span class="actions"><button data-take="${o.id}" ${why ? `disabled title="${escapeHtml(why)}"` : ''}>Take</button></span>${why ? `<small class="why">${escapeHtml(why)}</small>` : ''}</li>`;
     })
@@ -398,7 +405,7 @@ export function renderContracts() {
 setInterval(() => {
   if (game.state !== 'docked' || !game.commander || game.commander.difficulty !== 'modern') return;
   const c = cmdr();
-  const key = board(c, currentSystem(), Date.now()).map((o) => o.id).join();
+  const key = wholeBoard(c, currentSystem(), Date.now()).map((o) => o.id).join();
   if (key === boardKey) return;
   if (game.dockTab === 'contracts') renderContracts();
   else {
@@ -430,16 +437,16 @@ function onClick(e: MouseEvent) {
   } else if (b.dataset.take) {
     const now = Date.now();
     const hello = welcomeHere(c, currentSystem(), now);
-    const offer = [...(hello ? [hello] : []), ...specialsHere(c, currentSystem(), now), ...board(c, currentSystem(), now)].find((o) => o.id === b.dataset.take);
+    const offer = [...(hello ? [hello] : []), ...specialsHere(c, currentSystem(), now), ...wholeBoard(c, currentSystem(), now)].find((o) => o.id === b.dataset.take);
     if (offer && offer.id === hello?.id) recruiter = null; // welcomed
     if (offer && offer.id === wanted) recruiter = wanted = null; // the card you came for
     if (!offer) return;
     const why = take(c, offer, cargoCapacity(c, player.def.stats.cargo) - cargoTonnes(c));
-    contractMessage = why ?? (offer.survey ? `Survey contract taken: the moons of ${destinationOf(offer).name}, data to any Wexley-Yorozu station` : `Contract taken: ${offer.qty} t ${cargoName(offer)} for ${destinationOf(offer).name}, loaded`);
+    contractMessage = why ?? (offer.photo ? `Assignment taken: photograph a ${offer.photo.name} from within ${range(offer.photo.within)}, then dock at any station` : offer.survey ? `Survey contract taken: the moons of ${destinationOf(offer).name}, data to any Wexley-Yorozu station` : `Contract taken: ${offer.qty} t ${cargoName(offer)} for ${destinationOf(offer).name}, loaded`);
     if (!why) {
-      const fitted = fitCompartment(c, offer);
+      const fitted = offer.photo ? '' : fitCompartment(c, offer);
       if (fitted) contractMessage += ` · ${fitted}`;
-      contractMessage += ` · ${offerCourse(c, offer.to.system)}`;
+      if (!offer.photo) contractMessage += ` · ${offerCourse(c, offer.to.system)}`;
       justTaken = offer.id;
       sfx.beep();
     }

@@ -52,3 +52,35 @@ describe('the docking computer and the rings', () => {
     expect(docked).toBeGreaterThan(0);
   });
 });
+
+describe('the docking computer, switched on coming in hot', () => {
+  // Mark, 28 November 2026: flat out in a Fer-de-Lance, close in, it turned, slowed and flew him into the station.
+  it('stops short of the station from flat out, then docks', () => {
+    // Each of the first four hit the hull before the fix.
+    for (const from of [new THREE.Vector3(400, 0, 0), new THREE.Vector3(424, 0, 424), new THREE.Vector3(495, 0, 495), new THREE.Vector3(404, 404, 404), new THREE.Vector3(0, 0, -800), new THREE.Vector3(0, 700, 300)]) {
+      const station = new Station(load('coriolis'));
+      station.root.updateMatrixWorld();
+      const ship = new PlayerShip(load('fer-de-lance'));
+      ship.obj.position.copy(from);
+      ship.obj.lookAt(station.root.position);
+      ship.speed = ship.maxSpeed;
+      ship.obj.updateMatrixWorld();
+      const dc = new DockingComputer();
+      let hit = false;
+      let docked = false;
+      for (let t = 0; t < 120 && !docked; t += DT) {
+        const prev = station.toLocal(ship.obj.position);
+        station.update(DT);
+        station.root.updateMatrixWorld();
+        dc.update(DT, ship, station);
+        ship.move(DT);
+        ship.obj.updateMatrixWorld();
+        const contact = station.contact(ship, prev);
+        if (contact?.kind === 'docked') docked = true;
+        else if (contact) hit = true;
+      }
+      expect(hit, `hit the station from ${from.toArray()}`).toBe(false);
+      expect(docked, `docked from ${from.toArray()}`).toBe(true);
+    }
+  });
+});
