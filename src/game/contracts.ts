@@ -45,6 +45,8 @@ export interface Contract {
   special?: boolean;
   /** A Wexley-Yorozu survey contract: survey the moons at `to`, hand the data in at any W-Y station. No cargo. */
   survey?: boolean;
+  /** A photo assignment: photograph a ship of this kind from within so many metres, then dock anywhere. No cargo. */
+  photo?: { ship: string; name: string; within: number };
   /** A Science Division special order (explorers, Pathfinder and up): a survey of a system with a terraforming Candidate. */
   specialOrder?: boolean;
   /** On a station's board: when it was posted and when it comes off (ms). The website shows them too. */
@@ -55,6 +57,8 @@ export interface Contract {
 /** A contract you've taken, counting down. */
 export interface ActiveContract extends Contract {
   jumpsLeft: number;
+  /** A photo assignment: you have the picture; you're paid when you dock. */
+  photoTaken?: boolean;
   /** The bond you put down, back on delivery. */
   bondPaid?: number;
   /** Special cargo that survived your ship and is adrift, waiting to be recovered (game/assignments.ts). */
@@ -285,7 +289,7 @@ export function board(c: Commander, here: StarSystem, now: number): Contract[] {
 
 /** An offer on your terms: the pay at your rank with the company, with hazard pay, and the bond it asks of you. Surveys are as posted. */
 export function yours(c: Commander, o: Contract): Contract {
-  if (o.survey || o.special) return o;
+  if (o.survey || o.special || o.photo) return o;
   const t = termsFor(o.pay, o.company, standingName(standing(c, o.company)), placeOf(o.to).government);
   return { ...o, pay: t.pay, rankBonus: t.rankBonus, hazard: t.hazard, bond: bondFor(o.value ?? 0, o.company, o.needs, c.credits) };
 }
@@ -373,6 +377,77 @@ function surveyOffer(here: StarSystem, near: { s: StarSystem; n: number }[], r: 
   };
 }
 
+// --- Photo assignments (docs/design/flight-recorder.md; Mark, 28 November 2026) ---
+// A job that asks for a photograph. The game judges where you were and what was
+// in view when the camera fired, never the picture.
+
+/** What a photo caught: a ship's file id and how far off she was, in metres. */
+export interface Seen {
+  ship: string;
+  range: number;
+}
+
+/** Ships worth a picture that fly in ordinary traffic: where to find them, how close, and the pay. */
+export const PHOTO_SUBJECTS = [
+  { ship: 'cobra-mk3', name: 'Cobra Mk III', within: 500, pay: 90, where: () => true },
+  { ship: 'viper', name: 'Viper', within: 800, pay: 140, where: (s: StarSystem) => s.government >= 4 },
+  { ship: 'sidewinder', name: 'Sidewinder', within: 1000, pay: 180, where: (s: StarSystem) => s.government <= 3 },
+  { ship: 'mamba', name: 'Mamba', within: 1000, pay: 220, where: (s: StarSystem) => s.government <= 3 },
+] as const;
+
+const PHOTO_EVERY = 7; // ticks
+const PHOTO_CHANCE = 0.8;
+const PHOTO_JUMPS = 6;
+
+/** The photo assignment on a station's board, if one is up: from its seed and the clock, the same for everyone. Modern rules. */
+export function photoBoard(c: Commander, here: StarSystem, now: number): Contract[] {
+  if (c.difficulty !== 'modern') return [];
+  const tick = Math.floor(now / TICK);
+  const offset = Math.floor(hash(here, 12700, 0) * PHOTO_EVERY);
+  const t = tick - ((((tick - offset) % PHOTO_EVERY) + PHOTO_EVERY) % PHOTO_EVERY);
+  const r = (salt: number) => hash(here, 12000 + (t % 1_000_000) * 7 + salt, 30);
+  if (r(0) >= PHOTO_CHANCE) return [];
+  // Something that flies here or within a jump or two, so there's somewhere to go.
+  const near = withinJumps(here, 2).map((x) => x.s);
+  const subjects = PHOTO_SUBJECTS.filter((p) => near.some((s) => p.where(s)));
+  const p = subjects[Math.floor(r(1) * subjects.length)];
+  const id = `photo:${here.galaxy}:${here.index}:${t}`;
+  if (!p || c.contracts?.some((a) => a.id === id) || c.contractsDone?.includes(id)) return [];
+  return [
+    {
+      id,
+      company: pickCompany(here, r(2)),
+      good: 'photo',
+      label: `Photograph of a ${p.name}`,
+      photo: { ship: p.ship, name: p.name, within: p.within },
+      qty: 0,
+      from: at(here),
+      to: at(here),
+      jumps: PHOTO_JUMPS,
+      pay: p.pay,
+      danger: 0,
+      rush: false,
+      needs: 'Casual',
+      posted: t * TICK,
+      until: (t + PHOTO_EVERY) * TICK,
+    },
+  ];
+}
+
+/** Does what the camera caught answer this assignment? */
+export const photoAnswers = (a: Contract, seen: Seen[]) => Boolean(a.photo) && seen.some((s) => s.ship === a.photo!.ship && s.range <= a.photo!.within);
+
+/** The camera fired: mark any assignment it answers. Returns what to tell the commander. */
+export function photographed(c: Commander, seen: Seen[]): string[] {
+  const notes: string[] = [];
+  for (const a of c.contracts ?? []) {
+    if (a.photoTaken || !photoAnswers(a, seen)) continue;
+    a.photoTaken = true;
+    notes.push(`That's the ${a.photo!.name} ${COMPANIES[a.company].name} wanted · ${a.pay.toLocaleString()} Cr when you dock`);
+  }
+  return notes;
+}
+
 /** Have you surveyed every moon the contract asks for? */
 export function surveyDone(c: Commander, a: Contract): boolean {
   const s = placeOf(a.to);
@@ -384,7 +459,7 @@ export const forContract = (c: Commander, d: { galaxy: number; system: number; b
   (c.contracts ?? []).some((a) => a.survey && a.to.galaxy === d.galaxy && a.to.system === d.system && d.body.startsWith('moon'));
 
 /** What a contract is, in a line: "4 t Food" or "Moon surveys of Riedquat". */
-export const contractWhat = (a: Contract) => (a.survey ? `${cargoName(a)} of ${placeOf(a.to).name}` : `${a.qty} t ${cargoName(a)}`);
+export const contractWhat = (a: Contract) => (a.photo ? cargoName(a) : a.survey ? `${cargoName(a)} of ${placeOf(a.to).name}` : `${a.qty} t ${cargoName(a)}`);
 
 export const standing = (c: Commander, id: CompanyId) => c.standing?.[id] ?? 0;
 
@@ -544,16 +619,16 @@ export function afterJump(c: Commander, now = Date.now()): string[] {
     }
     const to = placeOf(a.to).name;
     if (a.jumpsLeft === 0) {
-      notes.push(`${cargoName(a)} for ${to}: last jump`);
-      notice(c, a, 'last', 'One jump left', `Your ${contractWhat(a)} is due ${a.survey ? 'at a Wexley-Yorozu station' : `at ${to}`} by your next jump. After that it's late: ${lateWords(a.company)}.`, now);
+      notes.push(a.photo ? `${cargoName(a)}: last jump` : `${cargoName(a)} for ${to}: last jump`);
+      notice(c, a, 'last', 'One jump left', `Your ${contractWhat(a)} is due ${a.photo ? 'at any station' : a.survey ? 'at a Wexley-Yorozu station' : `at ${to}`} by your next jump. After that it's late: ${lateWords(a.company)}.`, now);
     }
-    if (a.jumpsLeft === -1) notice(c, a, 'late', 'Running late', `Your ${contractWhat(a)} is late: ${lateWords(a.company)} on delivery. In ${LATE_GRACE} more jumps we ${a.survey ? 'cancel it' : 'take it back'}.`, now);
+    if (a.jumpsLeft === -1) notice(c, a, 'late', 'Running late', `Your ${contractWhat(a)} is late: ${lateWords(a.company)} on delivery. In ${LATE_GRACE} more jumps we ${a.survey || a.photo ? 'cancel it' : 'take it back'}.`, now);
     if (a.jumpsLeft < -LATE_GRACE) {
       finish(c, a.id);
       addStanding(c, a.company, failureCost(c, a.company, -3));
       logContract(c, a.company, 'failed', now);
-      notes.push(`${COMPANIES[a.company].name} has reclaimed its ${cargoName(a)}: contract failed`);
-      notice(c, a, 'reclaimed', a.survey ? 'Survey cancelled' : 'Cargo reclaimed', a.survey ? `You were ${LATE_GRACE} jumps past the deadline for our ${contractWhat(a)}. Contract cancelled.` : `You were ${LATE_GRACE} jumps past the deadline, so we've taken back our ${a.qty} t ${cargoName(a)} for ${to}. Contract cancelled.${a.bondPaid ? ` Your ${a.bondPaid.toLocaleString()} Cr bond is forfeit.` : ''}`, now);
+      notes.push(a.photo ? `${COMPANIES[a.company].name} has cancelled its ${cargoName(a)}: contract failed` : `${COMPANIES[a.company].name} has reclaimed its ${cargoName(a)}: contract failed`);
+      notice(c, a, 'reclaimed', a.photo ? 'Assignment cancelled' : a.survey ? 'Survey cancelled' : 'Cargo reclaimed', a.survey || a.photo ? `You were ${LATE_GRACE} jumps past the deadline for our ${contractWhat(a)}. Contract cancelled.` : `You were ${LATE_GRACE} jumps past the deadline, so we've taken back our ${a.qty} t ${cargoName(a)} for ${to}. Contract cancelled.${a.bondPaid ? ` Your ${a.bondPaid.toLocaleString()} Cr bond is forfeit.` : ''}`, now);
     }
   }
   return notes;
@@ -574,7 +649,10 @@ export function deliver(c: Commander, here: StarSystem, now = Date.now()): strin
   const notes: string[] = [];
   for (const a of [...(c.contracts ?? [])]) {
     if (a.reserved) continue; // still waiting to be collected
-    if (a.survey) {
+    if (a.photo) {
+      // Paid at any station, once you have the picture.
+      if (!a.photoTaken) continue;
+    } else if (a.survey) {
       // Handed in at any Wexley-Yorozu station, once every moon is surveyed. W-Y keeps the data.
       if (!wyWorks(here) || !surveyDone(c, a)) continue;
       const target = placeOf(a.to);
@@ -583,17 +661,17 @@ export function deliver(c: Commander, here: StarSystem, now = Date.now()): strin
     } else if (key(a.to) !== key(at(here))) continue;
     const late = a.jumpsLeft < 0;
     // Specials and surveys keep the old half; haulage is on the company's terms (game/terms.ts).
-    const share = !late ? 1 : a.special || a.survey ? 0.5 : lateShare(a.company, -a.jumpsLeft);
+    const share = !late ? 1 : a.special || a.survey || a.photo ? 0.5 : lateShare(a.company, -a.jumpsLeft);
     const pay = Math.round(a.pay * share);
     c.credits = Math.round((c.credits + pay) * 10) / 10;
     refundBond(c, a);
     const before = standingName(standing(c, a.company));
-    addStanding(c, a.company, late ? (a.special || a.survey ? 0 : lateStanding(a.company)) : a.special ? 3 : 1 + (a.rush || a.danger > 0 ? 1 : 0));
+    addStanding(c, a.company, late ? (a.special || a.survey || a.photo ? 0 : lateStanding(a.company)) : a.special ? 3 : 1 + (a.rush || a.danger > 0 ? 1 : 0));
     logContract(c, a.company, late ? 'late' : a.special ? 'special' : 'delivered', now);
     finish(c, a.id);
     const after = standingName(standing(c, a.company));
-    notice(c, a, 'delivered', a.survey ? 'Survey received' : 'Delivered, with thanks', `Your ${contractWhat(a)} ${a.survey ? 'was handed in' : `reached ${placeOf(a.to).name}`}${late ? ' late' : ''}: ${pay.toLocaleString()} Cr paid${a.bondPaid ? `, and your ${a.bondPaid.toLocaleString()} Cr bond back` : ''}.${after !== before ? ` You're ${after} with us now.` : ''}`, now);
-    notes.push(`${COMPANIES[a.company].name} · ${contractWhat(a)} ${a.survey ? 'handed in' : 'delivered'}${late ? ' late' : ''} · ${pay.toLocaleString()} Cr` + (after !== before ? ` · now ${after}` : ''));
+    notice(c, a, 'delivered', a.photo ? 'Photograph received' : a.survey ? 'Survey received' : 'Delivered, with thanks', `Your ${contractWhat(a)} ${a.photo || a.survey ? 'was handed in' : `reached ${placeOf(a.to).name}`}${late ? ' late' : ''}: ${pay.toLocaleString()} Cr paid${a.bondPaid ? `, and your ${a.bondPaid.toLocaleString()} Cr bond back` : ''}.${after !== before ? ` You're ${after} with us now.` : ''}`, now);
+    notes.push(`${COMPANIES[a.company].name} · ${contractWhat(a)} ${a.survey || a.photo ? 'handed in' : 'delivered'}${late ? ' late' : ''} · ${pay.toLocaleString()} Cr` + (after !== before ? ` · now ${after}` : ''));
   }
   return notes;
 }
@@ -604,7 +682,7 @@ export function deliver(c: Commander, here: StarSystem, now = Date.now()): strin
  * Special cargo survives, adrift (see game/assignments.ts).
  */
 export function loseContracts(c: Commander, fault = false, now = Date.now()): string[] {
-  const lost = (c.contracts ?? []).filter((a) => !a.special && !a.survey && !a.reserved); // surveys aren't cargo, nor is cargo not yet loaded
+  const lost = (c.contracts ?? []).filter((a) => !a.special && !a.survey && !a.photo && !a.reserved); // surveys and photographs aren't cargo, nor is cargo not yet loaded
   const notes: string[] = [];
   for (const a of lost) {
     finish(c, a.id);
@@ -645,7 +723,7 @@ export const destinationOf = (a: Contract) => placeOf(a.to);
 export const COLLECT_JUMPS = 2;
 
 /** Why you can't accept an offer over the array, or null if you can. Hold space waits for collection. */
-export const cannotReserve = (c: Commander, o: Contract): string | null => (o.survey || o.special ? 'Collect this one at the station' : cannotTake(c, o, Infinity));
+export const cannotReserve = (c: Commander, o: Contract): string | null => (o.survey || o.special || o.photo ? 'Collect this one at the station' : cannotTake(c, o, Infinity));
 
 /** Accept an offer over the array. Returns why not, or null. */
 export function reserve(c: Commander, o: Contract): string | null {

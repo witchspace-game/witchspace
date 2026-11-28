@@ -48,7 +48,7 @@ import { combatRating } from './game/rating';
 import { EDITIONS } from './content/editions';
 import { deliveriesArrived } from './game/shipyard';
 import { ATMOSPHERE_SCALE, buildPlanet, disposePlanet } from './render/bodies';
-import { cargoName, collect, deliver, destinationOf, forgive, wyWorks } from './game/contracts';
+import { cargoName, collect, deliver, destinationOf, forgive, photographed, wyWorks, type Seen } from './game/contracts';
 import { checkMessages, collectHeld, thanksFrom } from './game/assignments';
 import { checkUpdates } from './game/changelog';
 import { bringRenowned } from './flight/renowned';
@@ -818,11 +818,27 @@ function scannerCaption(): string[] {
   return [ship, hold].filter(Boolean);
 }
 
+/** The ships in the frame just drawn, nearest first: what a photo is judged by, never the picture itself. */
+function inView(): Seen[] {
+  if (game.state !== 'flying') return [];
+  const v = new THREE.Vector3();
+  return npcs
+    .map((n) => ({ ship: n.def.id, range: Math.round(n.obj.position.distanceTo(player.obj.position)), at: v.copy(n.obj.position).project(camera).toArray() }))
+    .filter((s) => Math.abs(s.at[0]) < 0.95 && Math.abs(s.at[1]) < 0.95 && s.at[2] < 1 && s.range < 12000)
+    .map(({ ship, range }) => ({ ship, range }))
+    .sort((a, b) => a.range - b.range)
+    .slice(0, 8);
+}
+
 /** P: copy the frame just drawn, with a shutter flash, into the flight log (or saved or shared, where there's no log). */
 function snapPhoto() {
   const canvas = $<HTMLCanvasElement>(isRetro() ? '#retro' : '#neo');
   const shot = takePhoto(canvas, isRetro(), scannerCaption());
   const ctx = momentContext();
+  const seen = inView();
+  // A photo assignment is answered the moment the camera fires; it pays at the dock.
+  const wanted = game.commander ? photographed(game.commander, seen) : [];
+  if (wanted.length) saveCommander(game.commander!);
   sfx.shutter();
   const el = $('#photo-flash');
   el.classList.remove('on');
@@ -830,8 +846,9 @@ function snapPhoto() {
   el.classList.add('on');
   void shot.then(async (photo) => {
     if (!photo) return flash('Photo failed', 2.5);
-    const m = ctx && (await logMoment({ events: [{ kind: 'photo', text: 'Photo taken' }], ctx }, { photo, poster: null, seconds: 0 }));
-    flash(m ? 'Photo · in your flight log' : await savePhoto(photo), 2.5);
+    const m = ctx && (await logMoment({ events: [{ kind: 'photo', text: 'Photo taken' }], ctx }, { photo, poster: null, seconds: 0, ...(seen.length ? { seen } : {}) }));
+    const said = m ? 'Photo · in your flight log' : await savePhoto(photo);
+    flash(wanted[0] ?? said, wanted.length ? 4 : 2.5);
     if (m && game.state === 'docked') refreshFlightLog();
   });
 }

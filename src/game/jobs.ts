@@ -72,6 +72,11 @@ export function stepFor(c: Commander, here: StarSystem, a: ActiveContract): JobS
     if (where === here) return { contract: a, line, next: `Recover it: it's beaconing in ${here.name}`, urgency, action: null };
     return { contract: a, line, urgency, ...routeStep(c, here, where, ' to recover it') };
   }
+  if (a.photo) {
+    const line = `Photograph a ${a.photo.name} within ${range(a.photo.within)} · ${deadline(a)} · ${who}`;
+    if (a.photoTaken) return { contract: a, line: `${cargoName(a)}: taken · ${deadline(a)} · ${who}`, next: 'Dock at any station to be paid', urgency, action: 'dock' };
+    return { contract: a, line, next: 'Get one in view and tap the camera (P)', urgency, action: null };
+  }
   if (a.survey) {
     const moons = worldOf(to).moons.length;
     const done = worldOf(to).moons.filter((_, i) => isSurveyed(c, to, `moon${i}`)).length;
@@ -88,13 +93,16 @@ export function stepFor(c: Commander, here: StarSystem, a: ActiveContract): JobS
   return { contract: a, line, urgency, ...routeStep(c, here, to) };
 }
 
+/** "500 m", "1 km". */
+export const range = (m: number) => (m < 1000 ? `${m} m` : `${m / 1000} km`);
+
 const shortDeadline = (a: ActiveContract) => (a.jumpsLeft < 0 ? 'late' : a.jumpsLeft === 0 ? 'last jump' : `${a.jumpsLeft} jump${a.jumpsLeft === 1 ? '' : 's'}`);
 
 /** The strip: the most urgent contract's step, and how many others there are. */
 export function jobStrip(c: Commander, here: StarSystem): { step: JobStep; more: number; all: JobStep[] } | null {
   const contracts = byUrgency(c.contracts ?? []);
   if (!contracts.length) return null;
-  const all = contracts.map((a) => ({ ...stepFor(c, here, a), short: a.reserved ? `Collect · ${systemAt(a.from.galaxy, a.from.system).name}` : `${a.adrift ? 'Recover case' : destinationOf(a).name} · ${a.adrift ? 'adrift' : shortDeadline(a)}` }));
+  const all = contracts.map((a) => ({ ...stepFor(c, here, a), short: a.photo ? `Photo · ${a.photo.name}${a.photoTaken ? ' ✓' : ''}` : a.reserved ? `Collect · ${systemAt(a.from.galaxy, a.from.system).name}` : `${a.adrift ? 'Recover case' : destinationOf(a).name} · ${a.adrift ? 'adrift' : shortDeadline(a)}` }));
   return { step: all[0], more: all.length - 1, all };
 }
 
@@ -105,11 +113,11 @@ export function jobStrip(c: Commander, here: StarSystem): { step: JobStep; more:
  * offered this way.
  */
 export function routeWork(c: Commander, here: StarSystem, offers: Contract[], freeTonnes: number): { offer: Contract; why: string } | null {
-  const drops = (c.contracts ?? []).filter((a) => !a.survey && !a.adrift).map(destinationOf);
+  const drops = (c.contracts ?? []).filter((a) => !a.survey && !a.photo && !a.adrift).map(destinationOf);
   if (!drops.length) return null;
   let best: { offer: Contract; why: string } | null = null;
   for (const o of offers) {
-    if (o.survey || cannotTake(c, o, freeTonnes)) continue;
+    if (o.survey || o.photo || cannotTake(c, o, freeTonnes)) continue;
     const to = destinationOf(o);
     if (to === here) continue;
     let why = '';
