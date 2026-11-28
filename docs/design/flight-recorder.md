@@ -231,6 +231,20 @@ The galaxy has things almost nobody sees: the Falcon, other Legends, a wreck fro
 - **Worth hunting.** Some proofs are wanted: the newsroom, a collector in the saloon, an explorer's guild pays for a verified sighting of something specific. It sends commanders out looking.
 - **Designed to be photographed.** As new rarities are added (Legends, phenomena, wrecks with stories), each says what makes it worth a picture, and the recorder knows to keep it.
 
+### Photo assignments: the reason the camera exists *(Mark, 28 November 2026)*
+
+Mark: *"I still feel that we haven't fully utilised the ability to take photos. This should be something that should be asked for on a mission: if we wanted to catch an image of a ship, like a Falcon or an Anaconda, or we had to go and snap a picture of the Titanoboa on a particular moon. Little things like that should be missions, really, and that's kind of part and parcel of why the photo exists."*
+
+A photo stays a photo: one tap in flight, exactly what was on the screen, into the flight log, nothing to deal with until you're docked. What changes is that the game asks for them.
+
+- **An assignment is a job like any other,** on a station's board and in the job strip: *"Photograph an Anaconda within 2 km"*, *"Photograph the Falcon"*, *"Photograph the Titanoboa over the second moon of Diso"*. Small, quick, and something to do on the way to somewhere else.
+- **The game judges where you were, never the picture.** When the camera fires, the photo records what was in view: which ships, how far, which system, which world or moon was behind them. The job is done if that record matches. A dull frame still counts; an edited picture can't.
+- **You know at once.** The line that already says *Photo · in your flight log* says *Photo · that's the Anaconda the newsroom wanted*. You're paid when you dock.
+- **Who asks:** the newsroom (a Legend, a fight, a Titan at work), Wexley-Yorozu (their own Titans and what they build, section by section), a company wanting a rival's new ship, a collector in the saloon, the Science Division for phenomena ([exploration](exploration.md), "Photographs as survey requirements").
+- **It joins what's already proposed:** verified proof and the Sightings wall above, and the newsroom's footage market. Assignments are the reason to go looking; those are where the picture ends up.
+
+**Where the game is today.** The camera, the flight log and sharing are built. A photo records only its system and time; what the scanner read of the ship in your sights is drawn into the picture, but not kept as data. There are no photo jobs. First step: the photo keeps what was in view. Second: one kind of assignment on the board.
+
 ## 4. The station board
 
 The social part. Signed in, **Post to the station board** puts a kept clip or photo in a public gallery, in the game (docked, a Board tab) and on the site, with your callsign, the system and when. Commanders can watch, react and share; the best of the week can lead the site's home page.
