@@ -15,6 +15,25 @@ const HOLD_SIDE = 600;
 const HOLD_Z = 1800;
 /** Already this close in on the final approach, the slot is yours: no holding. */
 const COMMITTED_Z = 700;
+/** Stay this far from the station's centre unless on the final approach: its hull, and room to turn. */
+const KEEP_OUT = 170;
+/** Never quite stopped, so she can always fly her way out of a tight spot. */
+const CRAWL = 20;
+
+/**
+ * The fastest the ship may go without flying into the station: if her nose points at it, slow enough
+ * to stop short, braking at half what she can. Switched on at full speed close in, the computer used to
+ * brake gently and turn, and flew a Fer-de-Lance into the hull (Mark, 28 November 2026).
+ */
+function safeSpeed(ship: PlayerShip, station: Station): number {
+  const to = station.root.position.clone().sub(ship.obj.position);
+  const along = to.dot(ship.forward());
+  if (along <= 0) return Infinity; // pointing away
+  const miss = Math.sqrt(Math.max(0, to.lengthSq() - along * along));
+  if (miss >= KEEP_OUT) return Infinity; // her line passes clear
+  const gap = along - Math.sqrt(KEEP_OUT * KEEP_OUT - miss * miss);
+  return Math.max(CRAWL, gap <= 0 ? 0 : Math.sqrt(ship.braking * gap));
+}
 
 type Leg = 'around' | 'entry' | 'final';
 
@@ -67,7 +86,7 @@ export class DockingComputer {
       this.steer(dt, ship, false);
       const facing = ship.forward().dot(spot.clone().sub(pos).normalize());
       const targetSpeed = there ? 0 : THREE.MathUtils.clamp(spot.distanceTo(pos) * 0.35, 20, ship.maxSpeed * 0.75) * THREE.MathUtils.clamp((facing + 0.3) / 1.3, 0.35, 1);
-      ship.speed += THREE.MathUtils.clamp(targetSpeed - ship.speed, -SPEED_ACCEL * dt, SPEED_ACCEL * dt);
+      ship.speed += THREE.MathUtils.clamp(Math.min(targetSpeed, safeSpeed(ship, station)) - ship.speed, -ship.braking * dt, SPEED_ACCEL * dt);
       return true;
     }
     this.holdSpot = null;
@@ -107,7 +126,10 @@ export class DockingComputer {
       targetSpeed = THREE.MathUtils.clamp(target.distanceTo(pos) * 0.35, FINAL_SPEED, ship.maxSpeed * 0.75);
     }
     targetSpeed *= THREE.MathUtils.clamp((facing + 0.3) / 1.3, 0.35, 1);
-    ship.speed += THREE.MathUtils.clamp(targetSpeed - ship.speed, -SPEED_ACCEL * dt, SPEED_ACCEL * dt);
+    // Off the final approach, never faster than she can stop short of the station.
+    if (this.leg !== 'final') targetSpeed = Math.min(targetSpeed, safeSpeed(ship, station));
+    // Slowing down uses all the brakes she has; speeding up stays gentle.
+    ship.speed += THREE.MathUtils.clamp(targetSpeed - ship.speed, -ship.braking * dt, SPEED_ACCEL * dt);
     return false;
   }
 

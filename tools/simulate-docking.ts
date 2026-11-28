@@ -3,6 +3,8 @@
 //
 //   npm run sim:docking            summary
 //   npm run sim:docking -- --ci    exit non-zero if docking regresses
+//   npm run sim:docking -- --hot   coming in hot: the fastest ship, flat out, nose on the station
+//                                  (Mark, 28 November 2026: the computer flew his Fer-de-Lance into it)
 
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
@@ -16,6 +18,8 @@ const root = resolve(import.meta.dirname, '..');
 const load = (id: string): ShipDef => JSON.parse(readFileSync(resolve(root, `content/ships/${id}.json`), 'utf8'));
 
 const RUNS = 300;
+const HOT = process.argv.includes('--hot');
+const SHIP = HOT ? 'fer-de-lance' : 'cobra-mk3';
 const DT = 1 / 60;
 const TIMEOUT = 120; // seconds
 
@@ -46,12 +50,19 @@ function fly(): Result {
   const station = new Station(load('coriolis'));
   station.root.rotation.z = between(0, Math.PI * 2);
   station.root.updateMatrixWorld();
-  const ship = new PlayerShip(load('cobra-mk3'));
+  const ship = new PlayerShip(load(SHIP));
   const dc = new DockingComputer();
 
-  ship.obj.position.copy(randomDir().multiplyScalar(between(300, 3500)));
-  ship.obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), randomDir());
-  ship.speed = between(0, 220);
+  ship.obj.position.copy(randomDir().multiplyScalar(between(HOT ? 500 : 300, 3500)));
+  if (HOT) {
+    // Flat out, nose on the station, give or take a few degrees.
+    const at = ship.obj.position.clone().negate().normalize().addScaledVector(randomDir(), 0.08).normalize();
+    ship.obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), at);
+    ship.speed = ship.maxSpeed;
+  } else {
+    ship.obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), randomDir());
+    ship.speed = between(0, 220);
+  }
   ship.obj.updateMatrixWorld();
 
   let prevQ = ship.obj.quaternion.clone();
@@ -115,7 +126,7 @@ const summary = {
   slidePeak95: fmt(pct(results.map((r) => r.peakSlide), 0.95)),
 };
 
-console.log('Docking computer simulation');
+console.log(`Docking computer simulation${HOT ? ' · coming in hot' : ''} · ${SHIP}`);
 console.log(`  docked                  ${summary.docked}`);
 console.log(`  runs with impacts       ${summary.withImpacts}`);
 console.log(`  time to dock (s)        median ${summary.timeMedian}, 95th pct ${summary.time95}`);

@@ -67,6 +67,11 @@ export class PlayerShip {
     return this.def.stats.yawRate ?? this.def.stats.pitchRate ?? 1.5;
   }
 
+  /** How hard she can brake, in m/s²: what the throttle pulled right back gives. */
+  get braking() {
+    return Math.max(MIN_ACCELERATION, this.maxSpeed / TO_STOP);
+  }
+
   steer(dt: number, input: FlightInput) {
     const k = Math.min(1, dt * CONTROL_RESPONSE);
     this.pitchVel += (input.pitch * (this.def.stats.pitchRate ?? 1.5) - this.pitchVel) * k;
