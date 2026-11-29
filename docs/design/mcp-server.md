@@ -218,3 +218,13 @@ As characters, events, trails and missions become data files with schemas, each 
 - Should the player tools be in the same server as the contributor tools, or a separate address, so a player adds only what they need?
 - How generous should the rate limits be before submissions exist?
 - Do we list it in the public MCP directories at launch, or wait until stage 2?
+
+## The AI route is the main way in (Mark, 29 November 2026)
+
+Mark tried the ship editor and the connector as a newcomer would. His verdict: the editor "isn't quite how I imagined it" and is "very difficult to use"; and, "I have no artistic ability, I would always be using AI." His decision: make the AI route the main way in.
+
+- **The front door:** a page that says "describe your ship", walks you through connecting in three steps (add the connector, sign in and say yes, describe her), and says plainly what happens next: the assistant builds her, checks her, shows her, you steer in words, and "submit it" hands her in for review. The point-by-point editor becomes the second door, for people who want to draw.
+- **Connected assistants you can tell apart:** each assistant registers itself afresh, so two lines both called "Claude" looked like a fault. `GET /me/connections` now gives `since` (when it registered) and `used` (when it last did anything as you, noted at most hourly).
+- **The editor's 3D view:** the game's glow on a small square hides a hull of many panels. Clean lines by default, with an "As in the game" switch; the game's own look is unchanged.
+- **Big ships:** the blueprints should zoom to fit a hull too large for the docking slot (the Anaconda draft, 170 m, runs off two of them).
+- **Not decided:** a ship turning on the site as the assistant builds her.
