@@ -243,7 +243,12 @@ A photo stays a photo: one tap in flight, exactly what was on the screen, into t
 - **Who asks:** the newsroom (a Legend, a fight, a Titan at work), Wexley-Yorozu (their own Titans and what they build, section by section), a company wanting a rival's new ship, a collector in the saloon, the Science Division for phenomena ([exploration](exploration.md), "Photographs as survey requirements").
 - **It joins what's already proposed:** verified proof and the Sightings wall above, and the newsroom's footage market. Assignments are the reason to go looking; those are where the picture ends up.
 
-**Where the game is today.** The camera, the flight log and sharing are built. A photo records only its system and time; what the scanner read of the ship in your sights is drawn into the picture, but not kept as data. There are no photo jobs. First step: the photo keeps what was in view. Second: one kind of assignment on the board.
+**Where the game is today** *(built, 28 November 2026: `src/game/contracts.ts`, `src/game/photoJobs.ts`)*
+- **A photo keeps what was in view:** the ships in the frame and how far off, and a Titanoboa at her yard.
+- **A ship in traffic:** a company asks for a Cobra, Viper, Sidewinder or Mamba from close in; paid at any station.
+- **The Titanoboa at work:** Wexley-Yorozu asks for her at her yard over a named moon, from within 6 km, at stations within two jumps of a yard that is still building. Only a photo taken there counts.
+- **The Falcon:** the newsroom's standing offer, on every board. No contract and no deadline, because nobody can say when she'll show: a photo from within 2 km pays 750 Cr at the next dock, once a day.
+- **Not yet:** a ship counts if she is in the frame and in range even when something is in front of her; phenomena and surveyed worlds as subjects; the Sightings wall.
 
 ## 4. The station board
 
@@ -300,3 +305,16 @@ Classic stays as 1984 had it: one life, no recorder, no replays. Photos (P) work
 - 30 seconds, or longer for big moments like the Marshals arriving (about a minute from rift to Lancers)? *Partly answered: fights run up to a minute.*
 - Should the newsroom pay only the first commander to bring a sighting, as surveys do, or anyone?
 - Is the recorder on by default on phones, or offered the first time something worth keeping happens? *Answered: on, because nothing is saved until a moment happens, and introduced the first time one is: the flight log asks once whether to keep it on.*
+
+## The log is the pictures; a moment turns like a photo album (playtest, Mark, 29 November 2026)
+
+Mark, on his phone: "the flight log is still very messy, especially on a phone, and having to scroll through lots of up and down is just so not intuitive. Why can't we scroll through using swipe gestures? I find that I'm very confused about the quality of the upload. I don't understand why I have to press Upright, or Outside."
+
+Built on the branch, awaiting his yes on the pictures:
+
+- **The log is only pictures**, two across, with one line under each. No buttons on the cards.
+- **Tap one and it opens on its own page.** Swipe left or right (or the arrow keys, or ‹ ›) for the next and the last, with "2 of 10" at the top; swipe down, ✕ or a tap outside closes it.
+- **Everything a moment can do is on that page:** Share, Star it, Let it go (two taps). A clip also offers "Make a tall version" (was "Upright") and, for a fight, "Replay the fight in 3D" (was "Watch it from outside"). The More sheet is gone from the log; the trip sheet on docking keeps it.
+- **The recorder's settings are folded away** behind one line ("Flight recorder · On · 10 moments · Settings"). "HD 720p" is no longer shown: the quality is mentioned only when the recorder has had to step down.
+- Swiping a card away in the log is gone (a swipe now means "the next one"); the trip sheet on docking still has it.
+

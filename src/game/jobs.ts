@@ -75,6 +75,12 @@ export function stepFor(c: Commander, here: StarSystem, a: ActiveContract): JobS
   if (a.photo) {
     const line = `Photograph a ${a.photo.name} within ${range(a.photo.within)} · ${deadline(a)} · ${who}`;
     if (a.photoTaken) return { contract: a, line: `${cargoName(a)}: taken · ${deadline(a)} · ${who}`, next: 'Dock at any station to be paid', urgency, action: 'dock' };
+    if (a.photo.at !== undefined) {
+      // One that names a place: the Titanoboa at her yard.
+      const where = `Photograph the ${a.photo.name} over ${a.photo.over} · ${deadline(a)} · ${who}`;
+      if (to === here) return { contract: a, line: where, next: `Fly to the yard at ${a.photo.over} and tap the camera (P) within ${range(a.photo.within)}`, urgency, action: null };
+      return { contract: a, line: where, urgency, ...routeStep(c, here, to, ', then photograph her at the yard') };
+    }
     return { contract: a, line, next: 'Get one in view and tap the camera (P)', urgency, action: null };
   }
   if (a.survey) {

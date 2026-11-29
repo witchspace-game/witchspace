@@ -14,6 +14,7 @@ import { FALCON_LASER, MARSHAL_LASER, PIRATE_LASER, POLICE_LASER, RENOWNED_LASER
 import { PlayerShip } from '../game/playerShip';
 import { SLOT } from '../game/station';
 import { addStanding } from '../game/contracts';
+import { ownGoods, worthHerWhile } from '../game/falcon';
 import { COMPANIES, pickCompany, type CompanyId } from '../game/companies';
 import { applyCompanyBand } from '../render/livery';
 import { HOLD, laneDirection, packHolds, voyages, type Voyage } from '../game/traffic';
@@ -29,7 +30,7 @@ import { explosions, flight, missiles, npcs, ofRole, voices, planetPos, player, 
 import { tradeContext } from '../ui/market';
 import * as THREE from 'three';
 import type { Missile } from '../game/missile';
-import type { RadioKind, RadioOpts } from '../ui/radio';
+import type { RadioAction, RadioKind, RadioOpts } from '../ui/radio';
 import type { LoggedMoment } from '../game/flightLog';
 import type { MomentEvent } from '../game/moments';
 
@@ -484,7 +485,107 @@ export function spawnFalcon(at: THREE.Vector3, near: THREE.Vector3) {
   npc.guns = FALCON_GUNS.map(([x, y, z]) => new THREE.Vector3(x, y, z));
   npc.gimbal = FALCON_GIMBAL;
   npc.cargo = { gems: 1 + Math.floor(Math.random() * 3), gold: 1 + Math.floor(Math.random() * 2) };
+  // She comes in holding her fire, to read your hold (Mark, 29 November 2026): see falconReads.
+  npc.waits = true;
+  npc.fights = false;
+  npc.destination = near.clone();
   return npc;
+}
+
+// A robber with a code (docs/design/legends-the-falcon.md; Mark, 29 November 2026): she comes in
+// dark and holding her fire. At the hull read she reads your hold. Nothing worth her while, and she
+// says so and goes. Something, and she names her price: hand it over and she takes it and goes;
+// refuse, run, let the clock run out or fire on her, and it's a fight.
+const FALCON_ANSWER = 20; // seconds to answer her price
+const FALCON_RUN = 5000; // metres: further than this from her while she waits is running
+const FALCON_LINGERS = 12; // seconds she stays after passing you by: long enough for a photograph
+const FALCON_COLOUR = '#ff4d6d';
+const FALCON_PASSES = [
+  "I've read your hold, Commander. Nothing in it worth my time. Fly safe.",
+  "Nothing aboard I'd cross the lane for. Somebody's having a worse week than me. On your way.",
+  "An honest hold, and a poor one. Keep it. Come back when you're carrying something.",
+];
+const FALCON_PRICE = [
+  "I've read your hold. Ten tonnes of your best and the rest flies on with you. Your answer, Commander.",
+  "You're carrying something I can use. Hand over my share and nobody's paintwork suffers.",
+  "That's a good hold. My price is ten tonnes of it. Pay it and you'll never see me fire.",
+];
+const FALCON_REFUSED = [
+  "Then I take it the slow way. Nothing personal.",
+  "Your choice, Commander. I did ask.",
+];
+const answerBy = new Map<NpcShip, number>();
+const pick = (lines: readonly string[]) => lines[Math.floor(Math.random() * lines.length)];
+
+/** She goes, without a shot: a few seconds running clear, then her jump. */
+function falconLeaves(npc: NpcShip, after: number, mode: 'flee' | 'patrol' = 'flee') {
+  answerBy.delete(npc);
+  fleeing.set(npc, after);
+  Object.assign(npc, { mode, hostile: false, fights: false, target: mode === 'flee' ? player : null, destination: null });
+}
+
+/** The hull read works both ways: she has read your hold. */
+function falconReads(npc: NpcShip) {
+  if (!npc.waits || !game.commander) return;
+  if (!worthHerWhile(cmdr())) {
+    main.radio('pirate', 'Falcon', pick(FALCON_PASSES), { colour: FALCON_COLOUR, flash: 4, urgent: true });
+    // She makes a turn about you before she goes, close enough for a photograph.
+    npc.patrol.centre.copy(player.obj.position);
+    return falconLeaves(npc, FALCON_LINGERS, 'patrol');
+  }
+  // She holds off, circling where you were, while you answer.
+  npc.destination = null;
+  npc.patrol.centre.copy(player.obj.position);
+  answerBy.set(npc, flight.elapsed + FALCON_ANSWER);
+  const until = Date.now() + FALCON_ANSWER * 1000;
+  const live = () => npcs.includes(npc) && npc.waits && answerBy.has(npc);
+  const answers: RadioAction[] = [
+    {
+      label: 'Hand it over',
+      done: 'Paid',
+      until,
+      clock: true,
+      run: () => {
+        if (!live()) return null;
+        const taken = takeFalconsPrice(cmdr());
+        flash(taken ? `The Falcon took ${taken}` : 'The Falcon found nothing worth taking', 3.5);
+        falconLeaves(npc, FALCON_JUMP_DELAY * 2);
+        return { kind: 'pirate', from: 'Falcon', text: pick(FALCON_CALLING), colour: FALCON_COLOUR };
+      },
+    },
+    {
+      label: 'No deal',
+      done: 'Refused',
+      until,
+      run: () => {
+        if (!live()) return null;
+        falconProvoked(npc);
+        return { kind: 'pirate', from: 'Falcon', text: pick(FALCON_REFUSED), colour: FALCON_COLOUR };
+      },
+    },
+  ];
+  main.radio('pirate', 'Falcon', pick(FALCON_PRICE), { colour: FALCON_COLOUR, answers, flash: 4, urgent: true });
+}
+
+/** No deal, no answer, running, or a shot at her: she stops waiting and fights. */
+export function falconProvoked(npc: NpcShip) {
+  if (!npc.waits) return;
+  answerBy.delete(npc);
+  if (!npc.brokeOff && !npc.won) fleeing.delete(npc); // she was leaving you be: not any more
+  Object.assign(npc, { waits: false, fights: true, destination: null, target: player, mode: 'attack', hostile: true });
+}
+
+/** Each frame: she closes on you until the hull read, and her patience with an unanswered price runs out. */
+function updateFalconWaiting() {
+  for (const npc of npcs) {
+    if (!npc.waits || fleeing.has(npc)) continue;
+    const by = answerBy.get(npc);
+    if (by === undefined) npc.destination?.copy(player.obj.position);
+    else if (flight.elapsed > by || npc.obj.position.distanceTo(player.obj.position) > FALCON_RUN) {
+      falconProvoked(npc);
+      main.radio('pirate', 'Falcon', pick(FALCON_REFUSED), { colour: FALCON_COLOUR, flash: 3, urgent: true });
+    }
+  }
 }
 
 // A Falcon can't be destroyed (docs/design/legends-the-falcon.md, Beating her):
@@ -521,6 +622,7 @@ export const fleeing = new Map<NpcShip, number>();
 
 /** Each frame: a Falcon down to her last fifth breaks off, then jumps out. */
 export function updateLegends(dt: number) {
+  updateFalconWaiting();
   for (const npc of npcs) {
     if (!npc.won || fleeing.has(npc)) continue;
     fleeing.set(npc, FALCON_JUMP_DELAY * 2);
@@ -571,10 +673,8 @@ export function updateLegends(dt: number) {
 
 /** Her price: the most valuable goods by the tonne, up to her hold, leaving company cargo alone. Returns what she took, for the banner. */
 function takeFalconsPrice(c: Commander): string {
-  const consigned: Record<string, number> = {};
-  for (const a of c.contracts ?? []) if (!a.adrift && !a.reserved) consigned[a.good] = (consigned[a.good] ?? 0) + a.qty;
-  const goods = Object.entries(c.cargo)
-    .map(([id, qty]) => ({ c: commodityById(id), id, free: qty - (consigned[id] ?? 0) }))
+  const goods = Object.entries(ownGoods(c))
+    .map(([id, free]) => ({ c: commodityById(id), id, free }))
     .filter((g) => g.c && g.free > 0)
     .sort((a, b) => b.c!.basePrice * UNITS_PER_TONNE[b.c!.unit] - a.c!.basePrice * UNITS_PER_TONNE[a.c!.unit]);
   let room = FALCON_TAKES;
@@ -609,6 +709,7 @@ export function updateIdentities() {
         music.play('falcon', !isRetro()); // the Witches' Sabbath
       }
       flash(npc.def.id === 'falcon' ? 'Hull read · FALCON · the one the haulers warn you about' : `Hull read · ${npc.def.name}`, 3.5);
+      if (npc.def.id === 'falcon') falconReads(npc);
     }
   }
 }

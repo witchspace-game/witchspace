@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { LensPass } from './lens';
-import { BRIGHTEST, GLOW, GRAIN, MAX_PIXEL_RATIO, samplesFor, STARS } from './look';
+import { BRIGHTEST, GLOW, GRAIN, MAX_PIXEL_RATIO, samplesFor, STARS, starSize } from './look';
 import { perfTest, showRatioReadout, testRatio } from './ratioTest';
 import { ORIGINAL_PIXELS, RETRO_DOT, registerParts, setLineResolution, setRetroParts } from './wire';
 
@@ -137,6 +137,12 @@ export function render(scene: THREE.Scene) {
 /** On a phone the glow is worked out at a lower resolution (look.ts GLOW.phoneScale); the lines themselves stay sharp. */
 const LIGHT_GLOW = matchMedia('(pointer: coarse)').matches;
 
+/** The Neo stars' materials: their size follows the pixel ratio (look.ts, starSize), so it is set again whenever that changes. */
+const neoStars = new Set<THREE.PointsMaterial>();
+function fitStars() {
+  for (const m of neoStars) m.size = starSize(neoRenderer.getPixelRatio());
+}
+
 function resize() {
   const r = retroSize();
   camera.aspect = retro ? r.w / r.h : innerWidth / innerHeight;
@@ -148,6 +154,7 @@ function resize() {
   const buffer = neoRenderer.getDrawingBufferSize(new THREE.Vector2());
   if (LIGHT_GLOW) bloom.setSize(Math.round(buffer.x * GLOW.phoneScale), Math.round(buffer.y * GLOW.phoneScale));
   setLineResolution(buffer);
+  fitStars();
 }
 addEventListener('resize', resize);
 resize();
@@ -162,6 +169,7 @@ export async function atSize<T>(width: number, height: number, fn: (canvas: HTML
   const ratio = neoRenderer.getPixelRatio();
   neoRenderer.setPixelRatio(1);
   composer.setPixelRatio(1);
+  fitStars();
   neoRenderer.setSize(width, height, false);
   composer.setSize(width, height);
   // Lines are drawn in pixels: above 720 across, thicken them in step, so a
@@ -175,6 +183,7 @@ export async function atSize<T>(width: number, height: number, fn: (canvas: HTML
   } finally {
     neoRenderer.setPixelRatio(ratio);
     composer.setPixelRatio(ratio);
+    fitStars();
     if (wasRetro) setRetro(true);
     else resize();
   }
@@ -221,7 +230,8 @@ export function makeSpace(): Space {
   scene.add(sun);
 
   const stars = new THREE.Group();
-  const neo = starfield(STARS.count, STARS.size, true);
+  const neo = starfield(STARS.count, starSize(neoRenderer.getPixelRatio()), true);
+  neoStars.add(neo.material);
   const old = starfield(70, RETRO_DOT, false);
   stars.add(neo, old);
   registerParts({ neo: [neo], retro: [old] });

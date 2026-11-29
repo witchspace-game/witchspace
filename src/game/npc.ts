@@ -142,6 +142,8 @@ export class NpcShip {
   fights = true;
   /** A pirate you paid off over the radio: it leaves you be, unless you shoot it. */
   paid?: boolean;
+  /** Holding fire (the Falcon): coming in to read your hold, waiting for your answer, or leaving you be. Shoot her and that ends. */
+  waits?: boolean;
   /** A Legend can't be destroyed: below this share of her shields and hull she breaks off instead (docs/design/legends-the-falcon.md). */
   breaksOffAt?: number;
   /** She's down to it: the game takes over from here (the can, the hail, the jump). */

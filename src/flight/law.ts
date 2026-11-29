@@ -23,7 +23,7 @@ import { loseDelivery } from '../economy/market';
 import { $, cmdr, currentSystem, game, modern } from '../core';
 import { beams, explosions, HULL_READ, flight, npcs, ofRole, player, space, station } from '../scene';
 import { tradeContext } from '../ui/market';
-import { FALCON_DISABLES, alertSecurity, deliveries, fightOn, legs, onSlotAxis, pirateLost, removeNpc, slotTaken, voyageOf } from './traffic';
+import { FALCON_DISABLES, alertSecurity, falconProvoked, deliveries, fightOn, legs, onSlotAxis, pirateLost, removeNpc, slotTaken, voyageOf } from './traffic';
 import { behindLabel, keepLosses, yardAt, yardSeen } from '../game/yards';
 import { bastionDestroyed, carrier, scheduleMarshals } from './marshals';
 import { spillCargo, spillSpecial } from './adrift';
@@ -360,6 +360,8 @@ function strayShot(npc: NpcShip): boolean {
 export function playerHitNpc(npc: NpcShip, damage: number) {
   // Paid off, then shot at: the deal's off.
   if (npc.paid) Object.assign(npc, { paid: false, fights: true });
+  // The Falcon was holding her fire (reading your hold, waiting on your answer, or leaving): not now.
+  falconProvoked(npc);
   // A stray shot in a fight: it hurts, but it's no crime and no grudge (a kill still counts).
   if (strayShot(npc)) {
     if (npc.hit(damage)) destroyNpc(npc, player.obj);

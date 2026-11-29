@@ -352,6 +352,8 @@ export interface Commander {
    * waiting to be offered at the next docking, then 'asked' for good, whatever the answer.
    */
   cardInvite?: 'trade' | 'fight' | 'explore' | 'asked';
+  /** The newsroom's standing offer for a photograph of the Falcon: when you last got one, and whether its pay is still owed at the dock. */
+  falconPhoto?: { at: number; owed?: boolean };
   /** When you last drove off the Falcon (epoch ms): she keeps away from you for a day after. */
   falconDrivenOff?: number;
   /** Co-operative Marshals carriers destroyed: each one brings the next sooner. */
