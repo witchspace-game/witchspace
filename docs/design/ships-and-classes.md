@@ -227,7 +227,9 @@ What follows from that:
 
 **The brief, in draft** (the words for the community are Marketing's to polish; her story goes to the ideas board):
 
-> **Anaconda · heavy freighter · Cowell & MgRath.** About 170 m long, 75 m across, at least 28 m deep: a slab, not a dart. Her bow forks into two square prongs, and from there she is thick all the way to the stern. A docking ring for escorts and fuel tenders, protected: recessed into the hull amidships and covered by her guns, never out in the fork. Gun mounts fore and aft, on each flank, above and below. A hold of about 350 t. A crew of four. No more than 60 flat panels: one clear shape that reads from every side, and head-on most of all. Original geometry: evoke the idea, copy no ship.
+> **Anaconda · heavy freighter · Cowell & MgRath.** About 170 m long, 75 m across, at least 28 m deep: a slab, not a dart. Her bow forks into two long, flat, square prongs, a third or more of her length, with a wide gap between them; the bulk is carried aft, thick all the way to the stern. A docking ring for escorts and fuel tenders, protected: recessed into the hull amidships and covered by her guns, never out in the fork. Gun mounts fore and aft, on each flank, above and below. A hold of about 350 t. A crew of four. No more than 60 flat panels: one clear shape that reads from every side, and head-on most of all. Original geometry: evoke the idea, copy no ship.
+
+**A starting point** (Mark: "Can't we get something close as a starting point?"): a second draft to this brief is in `docs/design/drafts/anaconda.json`: 170 m by 75 m by 30 m in 52 panels, an eight-sided hull, two tapered slabs for the fork, a raked bridge tower, the docking ring drawn into her deck amidships. Ours, for the community to better; not in the game.
 
 Still to build in the game when a design is chosen: guns that cover her sides, top and belly; ships coupling to her ring (escorts, a fuel tender's cells); and her manners as an NPC.
 
