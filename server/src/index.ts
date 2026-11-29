@@ -204,7 +204,7 @@ async function feedRoute(request: Request, env: Env, ctx: ExecutionContext): Pro
   if (!res) {
     const since = Date.now() - FEED_WINDOW;
     const [accounts, clips] = await Promise.all([accountsOf(env).feed(since), clipsOf(env).latest(since)]);
-    res = new Response(JSON.stringify(buildFeed(accounts.firsts, clips, accounts.flying)), {
+    res = new Response(JSON.stringify(buildFeed(accounts.firsts, clips, accounts.flying, { sightings: accounts.sightings, kills: accounts.kills, promotions: accounts.promotions })), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${FEED_MAX_AGE}` },
     });
     ctx.waitUntil(caches.default.put(key, res.clone()));
@@ -324,6 +324,8 @@ interface Attachment {
   since?: number;
   /** Its network, scrambled (http.ts networkOf): how many systems one network joins an hour (spaceBudget.ts). */
   net?: string;
+  /** Whose ship it is: for the history, when one commander destroys another (history.ts). Never sent to anyone. */
+  account?: string;
 }
 
 /** A commander the server hasn't heard from in this long has gone (a phone that lost its signal): their place is freed. */
@@ -443,6 +445,7 @@ export class SystemRoom extends DurableObject<Env> {
       const verified = true;
       const name = who.callsign;
       const paint = ownPaint(cleanPaint(msg.paint), who.editions);
+      a.account = who.id;
       a.commander = { id: crypto.randomUUID().slice(0, 8), name, rank, verified, ship, p: [0, 0, 0], q: [0, 0, 0, 1], s: 0, f: false, ...(paint ? { paint } : {}) };
       ws.serializeAttachment(a);
       const lasers = Array.isArray(msg.lasers) ? msg.lasers.filter((l): l is string => typeof l === 'string' && l in LASERS) : [];
@@ -551,6 +554,7 @@ export class SystemRoom extends DurableObject<Env> {
     if (destroyed) {
       victim.destroyed = true;
       this.broadcastAll({ type: 'destroyed', id: m.target, by: m.owner, cause: 'missile' });
+      this.recordKill(m.owner, m.target, 'missile');
     }
   }
 
@@ -612,6 +616,7 @@ export class SystemRoom extends DurableObject<Env> {
       victim.destroyed = true;
       const text: ServerMessage = { type: 'destroyed', id: hitId, by: shooter.id, cause: 'laser' };
       for (const s of this.ctx.getWebSockets()) this.send(s, text);
+      this.recordKill(shooter.id, hitId, 'laser');
     }
   }
 
@@ -661,6 +666,15 @@ export class SystemRoom extends DurableObject<Env> {
   private forget(ws: WebSocket) {
     const a = ws.deserializeAttachment() as Attachment | null;
     if (a?.commander) this.combat.delete(a.commander.id);
+  }
+
+  /** One commander has destroyed another: into the history, for the news (history.ts). A collision is nobody's kill. */
+  private recordKill(by: string, victim: string, cause: 'laser' | 'missile') {
+    const of = (id: string) => this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment() as Attachment | null).find((a) => a?.commander?.id === id);
+    const [k, v] = [of(by), of(victim)];
+    const [galaxy, system] = (k?.room ?? '').split(':').map(Number);
+    if (!k?.account || !v?.account) return;
+    this.ctx.waitUntil(accountsOf(this.env).recordKill(k.account, v.account, galaxy, system, cause).catch(() => {}));
   }
 
   private commanderById(id: string): Commander | null {

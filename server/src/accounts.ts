@@ -19,7 +19,9 @@ import { costOf, dayOf, JOIN_SHARE, MAX_REPORT_SECONDS, refusal, SPACE_BUDGET, s
 import { judgeCallsign, NAMES, nameKey, nameRule, type CallsignLookups } from './names';
 import { allowance, isRealClaim, MAX_CLAIMS } from './firsts';
 import { isResult, RECORD_WINDOW, RESULT_GAP, summarise, type How } from './renowned';
-import { FEED_EACH, FLYING_NOW, type FirstEvent, type Flying } from './feed';
+import { FEED_EACH, FLYING_NOW, type FirstEvent, type Flying, type KillEvent, type PromotionEvent, type SightingEvent } from './feed';
+import { FEED_KILLS, FEED_PROMOTIONS, isNews, isPromotion, PROMOTIONS_A_DAY, type KillCause } from './history';
+import { FEED_SIGHTINGS, isRealSighting, SIGHTING_EVERY, SIGHTING_KEPT, type Outcome, type Sighted } from './sightings';
 import { deviceKind } from './device';
 import { isHuman, json, networkOf, randomToken, sha256 } from './http';
 import { assignmentId, assignmentWaiting, CONTACT, CONTACT_COMPANIES, type CompanyId } from './contact';
@@ -73,6 +75,7 @@ const SITE = 'https://witchspace.org.uk';
 /** Where the Worker answers: card pictures are served from here. */
 const SPACE_HTTP = 'https://space.witchspace.org.uk';
 const LINK_MINUTES = 20;
+const USED_EVERY = 3_600_000; // how often an assistant's last use is noted (ms)
 const CALLSIGN_CHECKS_PER_MINUTE = 30; // a network, on the callsign page
 const SESSION_DAYS = 30;
 const SAVE_MAX = 512 * 1024; // bytes
@@ -179,6 +182,16 @@ export class Accounts extends DurableObject<AccountsEnv> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS firsts (
       galaxy INTEGER NOT NULL, system INTEGER NOT NULL, body TEXT NOT NULL, account TEXT NOT NULL, at INTEGER NOT NULL,
       PRIMARY KEY (galaxy, system, body))`);
+    // The history (history.ts): kills between commanders and promotions, kept for good. `other` is the commander destroyed.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, account TEXT NOT NULL, other TEXT, galaxy INTEGER, system INTEGER, detail TEXT, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS history_kind_at ON history (kind, at)');
+    // Sightings of a Legend (sightings.ts): a commander really met the Falcon, for the live feed.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sightings (account TEXT NOT NULL, who TEXT NOT NULL, galaxy INTEGER NOT NULL, system INTEGER NOT NULL, at INTEGER NOT NULL, outcome TEXT)');
+    try {
+      this.sql.exec('ALTER TABLE sightings ADD COLUMN outcome TEXT'); // a table made before sightings had outcomes
+    } catch {
+      /* already there */
+    }
     // Renowned pirates (renowned.ts): how commanders' meetings with each went, for everyone's story.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS renowned (galaxy INTEGER NOT NULL, system INTEGER NOT NULL, account TEXT NOT NULL, how TEXT NOT NULL, at INTEGER NOT NULL)`);
     // Submissions (submissions.ts): ships and modules handed in, private to their author and the maintainers.
@@ -196,6 +209,8 @@ export class Accounts extends DurableObject<AccountsEnv> {
       account TEXT NOT NULL, expires INTEGER NOT NULL)`);
     this.sql.exec('CREATE TABLE IF NOT EXISTS oauth_tokens (hash TEXT PRIMARY KEY, kind TEXT NOT NULL, account TEXT NOT NULL, client TEXT NOT NULL, expires INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS oauth_tokens_account ON oauth_tokens (account)');
+    // When each assistant last did anything as you, so two with one name can be told apart on /connect/ (Mark, 29 November 2026).
+    if (!this.sql.exec(`SELECT 1 FROM pragma_table_info('oauth_tokens') WHERE name = 'used'`).toArray().length) this.sql.exec('ALTER TABLE oauth_tokens ADD COLUMN used INTEGER');
     // Gift vouchers for a ship (a code, used once) and the numbers of special editions (one each).
     this.sql.exec('CREATE TABLE IF NOT EXISTS vouchers (hash TEXT PRIMARY KEY, ship TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL, account TEXT, redeemed INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS editions (edition TEXT NOT NULL, number INTEGER NOT NULL, account TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (edition, number))');
@@ -289,6 +304,8 @@ export class Accounts extends DurableObject<AccountsEnv> {
     if (m === 'GET' && path === '/me/contact') return this.getContact(account, url);
     if (m === 'PUT' && path === '/me/contact') return this.putContact(request, account);
     if (m === 'POST' && path === '/me/firsts') return this.claimFirsts(request, account);
+    if (m === 'POST' && path === '/me/sightings') return this.reportSighting(request, account);
+    if (m === 'POST' && path === '/me/promotions') return this.reportPromotion(request, account);
     if (m === 'POST' && path === '/me/renowned') return this.renownedResult(request, account);
     if (m === 'GET' && path === '/me/connections') return this.connections(account);
     if (m === 'POST' && path === '/me/voucher') return this.redeemVoucher(request, account);
@@ -369,7 +386,21 @@ export class Accounts extends DurableObject<AccountsEnv> {
   }
 
   /** For the live feed (feed.ts): firsts since `since` by commanders with a callsign, and how many are flying. Public totals only. */
-  feed(since: number): { firsts: FirstEvent[]; flying: Flying } {
+  feed(since: number): { firsts: FirstEvent[]; flying: Flying; sightings: SightingEvent[]; kills: KillEvent[]; promotions: PromotionEvent[] } {
+    const kills = this.sql
+      .exec("SELECT h.at, h.galaxy, h.system, h.detail, a.callsign, v.callsign AS victim FROM history h JOIN accounts a ON a.id = h.account JOIN accounts v ON v.id = h.other WHERE h.kind = 'kill' AND h.at > ? AND a.callsign IS NOT NULL AND v.callsign IS NOT NULL ORDER BY h.at DESC LIMIT ?", since, FEED_KILLS)
+      .toArray()
+      .map((r): KillEvent => ({ kind: 'kill', t: r.at as number, callsign: r.callsign as string, victim: r.victim as string, galaxy: r.galaxy as number, system: r.system as number, cause: r.detail as KillCause }));
+    const promotions = this.sql
+      .exec("SELECT h.at, h.detail, a.callsign FROM history h JOIN accounts a ON a.id = h.account WHERE h.kind = 'promotion' AND h.at > ? AND a.callsign IS NOT NULL ORDER BY h.at DESC LIMIT 40", since)
+      .toArray()
+      .filter((r) => isNews(r.detail as string))
+      .slice(0, FEED_PROMOTIONS)
+      .map((r): PromotionEvent => ({ kind: 'promotion', t: r.at as number, callsign: r.callsign as string, rating: r.detail as string }));
+    const sightings = this.sql
+      .exec('SELECT g.at, g.who, g.galaxy, g.system, g.outcome, a.callsign FROM sightings g JOIN accounts a ON a.id = g.account WHERE g.at > ? AND a.callsign IS NOT NULL ORDER BY g.at DESC LIMIT ?', since, FEED_SIGHTINGS)
+      .toArray()
+      .map((r): SightingEvent => ({ kind: 'sighting', t: r.at as number, who: r.who as Sighted, callsign: r.callsign as string, galaxy: r.galaxy as number, system: r.system as number, ...(r.outcome ? { outcome: r.outcome as Outcome } : {}) }));
     const firsts = this.sql
       .exec('SELECT f.at, f.galaxy, f.system, f.body, a.callsign FROM firsts f JOIN accounts a ON a.id = f.account WHERE f.at > ? AND a.callsign IS NOT NULL ORDER BY f.at DESC LIMIT ?', since, FEED_EACH)
       .toArray()
@@ -377,7 +408,45 @@ export class Accounts extends DurableObject<AccountsEnv> {
     const now = this.sql.exec('SELECT COUNT(*) AS n FROM saves WHERE updated > ?', Date.now() - FLYING_NOW).one().n as number;
     const day = new Date().toISOString().slice(0, 10);
     const today = (this.sql.exec("SELECT n FROM stats WHERE day = ? AND key = 'devices'", day).toArray()[0]?.n as number | undefined) ?? 0;
-    return { firsts, flying: { now, today } };
+    return { firsts, flying: { now, today }, sightings, kills, promotions };
+  }
+
+  /** From a shared-space room (index.ts), which decided the kill itself: one commander destroyed another. Kept in the history for good. */
+  async recordKill(killer: string, victim: string, galaxy: number, system: number, cause: KillCause): Promise<void> {
+    if (!killer || !victim || killer === victim) return;
+    if (!Number.isInteger(galaxy) || !Number.isInteger(system) || galaxy < 0 || galaxy > 7 || system < 0 || system > 255) return;
+    this.sql.exec("INSERT INTO history (kind, account, other, galaxy, system, detail, at) VALUES ('kill', ?, ?, ?, ?, ?, ?)", killer, victim, galaxy, system, cause === 'missile' ? 'missile' : 'laser', Date.now());
+  }
+
+  /** POST /me/promotions {rating}: your combat rating has just gone up. Taken only upwards, a few a day; returns whether it was kept. */
+  private async reportPromotion(request: Request, account: Account): Promise<Response> {
+    if (!account.callsign) return json({ error: 'Choose a callsign first' }, 409);
+    const body = (await request.json().catch(() => null)) as { rating?: unknown } | null;
+    const now = Date.now();
+    const last = this.sql.exec("SELECT detail FROM history WHERE kind = 'promotion' AND account = ? ORDER BY id DESC LIMIT 1", account.id).toArray()[0]?.detail as string | undefined;
+    if (!isPromotion(body?.rating, last ?? null)) return json({ kept: false });
+    const today = this.sql.exec("SELECT COUNT(*) AS n FROM history WHERE kind = 'promotion' AND account = ? AND at > ?", account.id, now - 86_400_000).one().n as number;
+    if (today >= PROMOTIONS_A_DAY) return json({ kept: false });
+    this.sql.exec("INSERT INTO history (kind, account, detail, at) VALUES ('promotion', ?, ?, ?)", account.id, body!.rating as string, now);
+    return json({ kept: true });
+  }
+
+  /** POST /me/sightings {who, galaxy, system, outcome?}: you have just met a Legend, or how it ended. One meeting an hour a commander; returns whether it was kept. */
+  private async reportSighting(request: Request, account: Account): Promise<Response> {
+    if (!account.callsign) return json({ error: 'Choose a callsign first' }, 409);
+    const body = await request.json().catch(() => null);
+    if (!isRealSighting(body)) return json({ error: 'Not a sighting' }, 400);
+    const now = Date.now();
+    this.sql.exec('DELETE FROM sightings WHERE at < ?', now - SIGHTING_KEPT);
+    // One meeting an hour: a second report in that time can only say how it ended.
+    const last = this.sql.exec('SELECT rowid AS id FROM sightings WHERE account = ? AND who = ? AND at > ? ORDER BY at DESC LIMIT 1', account.id, body.who, now - SIGHTING_EVERY).toArray()[0];
+    if (last) {
+      if (!body.outcome) return json({ kept: false });
+      this.sql.exec('UPDATE sightings SET outcome = ? WHERE rowid = ?', body.outcome, last.id as number);
+      return json({ kept: true });
+    }
+    this.sql.exec('INSERT INTO sightings (account, who, galaxy, system, at, outcome) VALUES (?, ?, ?, ?, ?, ?)', account.id, body.who, body.galaxy, body.system, now, body.outcome ?? null);
+    return json({ kept: true });
   }
 
   /** POST /me/firsts {claims: [{galaxy, system, body}]}: data you just brought home. Returns the ones that are yours. */
@@ -1087,6 +1156,8 @@ export class Accounts extends DurableObject<AccountsEnv> {
       if (!who) return json({ error: 'No commander with that callsign' }, 404);
       const wiped = this.sql.exec('DELETE FROM firsts WHERE account = ?', who.id).rowsWritten;
       this.sql.exec('DELETE FROM renowned WHERE account = ?', who.id); // a cheat's pirate tales go with their firsts
+      this.sql.exec('DELETE FROM sightings WHERE account = ?', who.id);
+      this.sql.exec("DELETE FROM history WHERE account = ? AND kind = 'promotion'", who.id); // their claimed ranks too; kills are the room's word and stay
       return json({ wiped, callsign: who.callsign });
     }
     // Why a ship's log didn't arrive: each thing it needs, for one commander. No addresses or keys, just yes or no.
@@ -1809,16 +1880,23 @@ export class Accounts extends DurableObject<AccountsEnv> {
     const row = this.sql
       .exec(`SELECT a.id, a.callsign FROM oauth_tokens t JOIN accounts a ON a.id = t.account WHERE t.hash = ? AND t.kind = 'access' AND t.expires > ?`, await sha256(token), Date.now())
       .toArray()[0];
+    // Noted at most once an hour: a write on every tool call would be waste.
+    if (row) this.sql.exec('UPDATE oauth_tokens SET used = ? WHERE hash = ? AND (used IS NULL OR used < ?)', Date.now(), await sha256(token), Date.now() - USED_EVERY);
     return row ? { id: row.id as string, callsign: (row.callsign as string | null) ?? null } : null;
   }
 
-  /** GET /me/connections: the assistants signed in as you, and until when (the latest refresh token's end). */
+  /** GET /me/connections: the assistants signed in as you: since when, when each last did anything, and until when (the latest refresh token's end). */
   private connections(account: Account): Response {
     const rows = this.sql
-      .exec(`SELECT t.client, c.name, c.uri, MAX(t.expires) AS until FROM oauth_tokens t JOIN oauth_clients c ON c.id = t.client
-        WHERE t.account = ? AND t.expires > ? GROUP BY t.client ORDER BY until DESC`, account.id, Date.now())
+      .exec(`SELECT t.client, c.name, c.uri, c.created AS since, MAX(t.used) AS used, MAX(t.expires) AS until FROM oauth_tokens t JOIN oauth_clients c ON c.id = t.client
+        WHERE t.account = ? AND t.expires > ? GROUP BY t.client ORDER BY COALESCE(MAX(t.used), c.created) DESC`, account.id, Date.now())
       .toArray();
-    return json({ connections: rows.map((r) => ({ client: r.client as string, name: r.name as string, uri: (r.uri as string | null) ?? null, until: r.until as number })) });
+    return json({
+      connections: rows.map((r) => ({
+        client: r.client as string, name: r.name as string, uri: (r.uri as string | null) ?? null,
+        since: r.since as number, used: (r.used as number | null) ?? null, until: r.until as number,
+      })),
+    });
   }
 
   /** DELETE /me/connections?client=<id>: sign that assistant out now, every token and code it holds. */
@@ -1864,7 +1942,8 @@ export class Accounts extends DurableObject<AccountsEnv> {
         account.id, account.email, emailKey(account.email), account.callsign, account.callsign ? nameKey(account.callsign) : null, clipsLeft ? 1 : 0, pack(tables), Date.now(),
       );
     }
-    for (const table of [...ARCHIVED, 'sessions', 'contact', 'devices', 'oauth_codes', 'oauth_tokens']) this.sql.exec(`DELETE FROM ${table} WHERE account = ?`, account.id);
+    for (const table of [...ARCHIVED, 'sessions', 'contact', 'devices', 'oauth_codes', 'oauth_tokens', 'sightings']) this.sql.exec(`DELETE FROM ${table} WHERE account = ?`, account.id);
+    this.sql.exec('DELETE FROM history WHERE other = ?', account.id); // and where they were the one destroyed
     this.sql.exec('DELETE FROM links WHERE email = ?', account.email);
     this.sql.exec('DELETE FROM codes WHERE email = ?', account.email);
     this.sql.exec('DELETE FROM accounts WHERE id = ?', account.id);

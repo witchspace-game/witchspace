@@ -43,7 +43,7 @@ GET https://space.witchspace.org.uk/feed        public, no sign-in, cached 60 s
 }
 ```
 
-`events` is newest first, firsts and clips together, at most 40 (up to 20 of each).
+`events` is newest first, firsts and clips together, at most 40 (up to 20 of each), with up to 5 each of sightings, kills and promotions (below).
 
 ### Firsts
 
@@ -91,6 +91,48 @@ On the home page: a *Shipyard* line, "Dark Edition 001 left Zorgon Petterson's y
 ### Named ships *(Mark, 12 November 2026; proposed)*
 
 Registered ships whose owners ticked *"Let the galaxy talk about her"* can be named in the feed and the station news by her name rather than her commander's: *"The Brass Neck made the first survey of Xeesle."*, *"The Last Orders left the yard at Lave in Zaonce Neon."* Unticked, she's *"a Cobra"*. See [shared-space.md, her name](shared-space.md#step-4a-registering-your-ship-mark-9-november-2026).
+
+### Sightings *(Mark, 29 November 2026)*
+
+Mark met the Falcon and found the home page silent: "Surely it should be 'Falcon spotted' in whatever system it was, no?" And, offered a clock-set circuit with a "last seen" line: "real sightings like I just had makes more sense."
+
+```
+{ "kind": "sighting", "t": 1795936596543, "who": "falcon", "callsign": "JAMESON", "galaxy": 0, "system": 46, "outcome": "drove-off" }
+```
+
+- **What it is:** a commander really met a Legend. The game reports it at the hull read ("Hull read · FALCON"), whether or not it came to a fight (`src/net/sightings.ts`, `POST /me/sightings {who, galaxy, system, outcome?}`).
+- **Who:** signed-in commanders with a callsign only. Signed out, the game sends nothing, so there is nothing anonymous to fake.
+- **How many:** one a commander an hour; the feed carries the five newest inside its 48 hours. Rows are deleted after 72 hours, and with the account.
+- **`outcome`** *(Mark, 29 November 2026: news written by the game, never typed by a player)*, when the game knows how it ended; absent when she was only seen (you ran, or left the system). A second report within the hour sets it on the same sighting.
+
+  | `outcome` | What happened | Suggested line |
+  |---|---|---|
+  | absent | She was seen | "The Falcon, spotted at Riedquat by CMDR JAMESON" |
+  | `passed` | She read the hold, found nothing worth her while, and left | "The Falcon looked over CMDR JAMESON's hold at Riedquat and passed by" |
+  | `paid` | The commander handed over her price | "The Falcon took her price from CMDR JAMESON at Riedquat" |
+  | `robbed` | She won the fight and took it | "The Falcon beat CMDR JAMESON at Riedquat and took her price" |
+  | `drove-off` | The commander beat her | "CMDR JAMESON drove off the Falcon at Riedquat" |
+
+  A page should treat an outcome it doesn't know as absent.
+- **`who`** is `falcon` for now; other Legends would be new values. `galaxy` and `system` are numbers, as for a first: the page names the system.
+- **Suggested line for the home page:** "The Falcon, spotted at Riedquat by CMDR JAMESON · 2 hours ago". Callsign only, never a transponder number.
+- **It can be faked** by someone who writes their own request, as a first can. It is tied to an account, limited to one an hour, and an admin wipe of a cheat's firsts takes their sightings too.
+
+### The history: kills and promotions *(Mark, 29 November 2026)*
+
+Asked whether one commander taking down another in shared space would be reported ("because that would be great"), and whether to name the loser: "both are fine. I'd also keep a history because this could be interesting to see the history of kills ... and promotions would be an interesting thing to put into the history as well, so we just need to know."
+
+So the server keeps a **history** (`server/src/history.ts`, table `history`): every kill between commanders and every promotion, for good, not just the feed's 48 hours. The feed shows the newest of each. Nothing reads the whole history yet; a page that wants it needs a `GET` adding.
+
+```
+{ "kind": "kill",      "t": 1795936596543, "callsign": "JAMESON", "victim": "MOXON", "galaxy": 0, "system": 7, "cause": "laser" }
+{ "kind": "promotion", "t": 1795936596543, "callsign": "JAMESON", "rating": "Deadly" }
+```
+
+- **`kill`:** one commander destroyed another in shared space, by `laser` or `missile`. The shared-space room decides every hit itself, so this is the server's own word and can't be claimed by a player. A collision is nobody's kill. Both commanders are named, by callsign. Up to 5 in the feed. Suggested line: "CMDR JAMESON destroyed CMDR MOXON at Lave".
+- **`promotion`:** a commander's combat rating went up, told by the game (`POST /me/promotions {rating}`), signed-in commanders with a callsign only. It is a claim, so it is taken only upwards and at most three a day. Every one is kept; the feed carries those from **Competent** up, at most 5. Suggested line: "CMDR JAMESON is now rated Deadly".
+- **Bounty kills** are not in the game yet: destroying a commander is always a crime today. When a wanted commander carries a price, a bounty kill becomes a third kind (or a `bounty` on the kill), so the news can tell a hunter from a murderer.
+- **Deleting an account** takes its history with it (archived for the 90 days, as its firsts are), and the kills where it was the one destroyed.
 
 ### Privacy
 

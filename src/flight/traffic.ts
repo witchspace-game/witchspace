@@ -15,6 +15,7 @@ import { PlayerShip } from '../game/playerShip';
 import { SLOT } from '../game/station';
 import { addStanding } from '../game/contracts';
 import { ownGoods, worthHerWhile } from '../game/falcon';
+import { reportSighting, type Outcome } from '../net/sightings';
 import { COMPANIES, pickCompany, type CompanyId } from '../game/companies';
 import { applyCompanyBand } from '../render/livery';
 import { HOLD, laneDirection, packHolds, voyages, type Voyage } from '../game/traffic';
@@ -531,6 +532,9 @@ function circleYou(npc: NpcShip) {
   p.angle = Math.atan2(from.z, from.x);
 }
 
+/** How a meeting with her ended, for the news (net/sightings.ts). */
+const falconNews = (outcome: Outcome) => reportSighting('falcon', currentSystem().galaxy, currentSystem().index, outcome);
+
 /** She goes, without a shot: a few seconds running clear, then her jump. */
 function falconLeaves(npc: NpcShip, after: number, mode: 'flee' | 'patrol' = 'flee') {
   answerBy.delete(npc);
@@ -543,6 +547,7 @@ function falconReads(npc: NpcShip) {
   if (!npc.waits || !game.commander) return;
   if (!worthHerWhile(cmdr())) {
     main.radio('pirate', 'Falcon', pick(FALCON_PASSES), { colour: FALCON_COLOUR, flash: 4, urgent: true });
+    falconNews('passed');
     // She makes a turn about you before she goes, close enough for a photograph.
     circleYou(npc);
     return falconLeaves(npc, FALCON_LINGERS, 'patrol');
@@ -563,6 +568,7 @@ function falconReads(npc: NpcShip) {
         if (!live()) return null;
         const taken = takeFalconsPrice(cmdr());
         flash(taken ? `The Falcon took ${taken}` : 'The Falcon found nothing worth taking', 3.5);
+        falconNews('paid');
         falconLeaves(npc, FALCON_JUMP_DELAY * 2);
         return { kind: 'pirate', from: 'Falcon', text: pick(FALCON_CALLING), colour: FALCON_COLOUR };
       },
@@ -642,6 +648,7 @@ export function updateLegends(dt: number) {
     fleeing.set(npc, FALCON_JUMP_DELAY * 2);
     Object.assign(npc, { mode: 'flee', hostile: false, fights: false, target: player });
     const taken = game.commander ? takeFalconsPrice(cmdr()) : '';
+    if (game.commander) falconNews('robbed');
     main.radio('pirate', 'Falcon', FALCON_CALLING[Math.floor(Math.random() * FALCON_CALLING.length)], { colour: '#ff4d6d' });
     flash(taken ? `The Falcon took ${taken}` : 'The Falcon found nothing worth taking', 3.5);
     void main.keepCombat({ kind: 'legend', text: taken ? `The Falcon took ${taken}` : 'Beaten by the Falcon', subject: 'The Falcon' }, 20, 6);
@@ -662,6 +669,7 @@ export function updateLegends(dt: number) {
       const rated = main.rateKill(npc);
       c.credits = Math.round((c.credits + npc.bounty) * 10) / 10;
       c.falconDrivenOff = Date.now();
+      falconNews('drove-off');
       addStanding(c, 'wy', 2);
       addStanding(c, 'hexon', 2);
       saveCommander(c);
@@ -723,7 +731,10 @@ export function updateIdentities() {
         music.play('falcon', !isRetro()); // the Witches' Sabbath
       }
       flash(npc.def.id === 'falcon' ? 'Hull read · FALCON · the one the haulers warn you about' : `Hull read · ${npc.def.name}`, 3.5);
-      if (npc.def.id === 'falcon') falconReads(npc);
+      if (npc.def.id === 'falcon') {
+        reportSighting('falcon', currentSystem().galaxy, currentSystem().index); // news, if you're signed in (net/sightings.ts)
+        falconReads(npc);
+      }
     }
   }
 }

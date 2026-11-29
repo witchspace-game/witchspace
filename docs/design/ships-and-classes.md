@@ -203,6 +203,36 @@ This is where Build meets most pilots. The few who design hulls do it in their o
 
 *(Mark, 28 October 2026: "Build it in the Neo for Witchspace.")* A statement ship: a private hotel with a fighter's bones. A lance-head hull nearly two and a half times a Cobra's length (118 m), a glass deck along its spine, two barbs swept back past the tail, 30 t of hold, about 180,000 Cr. Original geometry; its size, hold and character come from Samuel Penn's Traveller sheet. Its maker is Zorgon Petterson, the fast and flashy yard, keeping its 1984 name as homage ([the shipbuilders](shipbuilders.md)). It beats a Cobra at almost everything, as a statement ship should; what it costs is the price, and being the biggest, most tempting target in the sky.
 
+### The Anaconda: the direction *(Mark, 29 November 2026)*
+
+A first draft (`docs/design/drafts/anaconda.json`) was drawn by the game and shown to Mark: a long dart, 171 m by 80 m and only 18 m deep, with a 60 t hold. Beside the Fer-de-lance she read as a longer Fer-de-lance. Mark: "the Anaconda does not meet the bar." The draft stays a draft; it is not the Anaconda.
+
+What she has to be, in Mark's words: "The Anaconda needs to be just as impressive, and having an Anaconda would be a massive ship carrying massive amounts of cargo. Therefore, it would probably have multiple weapon systems: front, rear, side, below, above, etc. You can imagine, and it potentially would require more than one person to fly it. That said, it would make an excellent NPC ship with a real character, a real story behind it, what it's for, who uses it." He had been looking at how the later games in the series drew her and her Mark II: the premier ships, formidable and impressive.
+
+What follows from that:
+
+- **Massive, and it shows.** Deep-bellied as well as long: bulk from every side, never a sliver. A hold in the hundreds of tonnes (the proportions above say about 350 t).
+- **Armed all round.** Mounts front, rear, on each side, above and below. The game already gives a ship several guns and a rear gun (the Falcon's two vanes, a renowned pirate's tail gun); guns that cover the sides, top and belly are new.
+- **A crew, not a pilot.** More than one person to fly her, so she is not a ship a commander simply buys and flies alone.
+- **An NPC first, with a character.** Met in space with her own story: what she is for, who uses her. Her story is for the ideas board and the community, not decided here.
+- **Too big for a Coriolis slot** as things stand (88 m at most across), like the Titanoboa: as an NPC she never has to dock at one.
+- **Drawn by the community** ([tools, not designs](shipbuilders.md)): a brief with these limits, not another sketch of ours.
+
+**Decided the same day** (Mark, after reading how the series' later games describe her Mark II: about 168 m by 74 m by 27 m, four seats, a crew):
+
+- **She is a heavy freighter.** "I like the freighter idea." Something to escort, something to rob, and a reason for the Falcon.
+- **Two square prongs at her bow: a forked prow.** "I do like the two square prongs that make her immediately identifiable." (First written here as her stern, a misreading of one picture; Mark: "isn't the forked prongs the front of the ship?" They are.) Ours to draw in our own proportions: the idea of a forked prow, never that ship's outline ([CONTRIBUTING](../../CONTRIBUTING.md#legends-and-homages)).
+- **No hangar; a docking ring.** "She isn't big enough to have internal hangars for defensive ships but she could have a docking ring for ships to dock with her, including fuelling ships etc. (think fuel cells)." So escorts and tenders couple to her from outside. **The ring is protected** (Mark: "The docking ring would be protected so it would not be in between the prongs"): not out in the fork, but somewhere her own hull and guns cover it, such as a recess amidships.
+- **Size:** the same class as the first draft's length and width, about 170 m by 75 m, but deep: 28 m or more, and thick along most of her length.
+
+**The brief, in draft** (the words for the community are Marketing's to polish; her story goes to the ideas board):
+
+> **Anaconda · heavy freighter · Cowell & MgRath.** About 170 m long, 75 m across, at least 28 m deep: a slab, not a dart. Her bow forks into two long, flat, square prongs, a third or more of her length, with a wide gap between them; the bulk is carried aft, thick all the way to the stern. A docking ring for escorts and fuel tenders, protected: recessed into the hull amidships and covered by her guns, never out in the fork. Gun mounts fore and aft, on each flank, above and below. A hold of about 350 t. A crew of four. No more than 60 flat panels: one clear shape that reads from every side, and head-on most of all. Original geometry: evoke the idea, copy no ship.
+
+**A starting point** (Mark: "Can't we get something close as a starting point?"): a second draft to this brief is in `docs/design/drafts/anaconda.json`: 170 m by 75 m by 30 m in 52 panels, an eight-sided hull, two tapered slabs for the fork, a raked bridge tower, the docking ring drawn into her deck amidships. Ours, for the community to better; not in the game.
+
+Still to build in the game when a design is chosen: guns that cover her sides, top and belly; ships coupling to her ring (escorts, a fuel tender's cells); and her manners as an NPC.
+
 ## 7. Stages
 
 1. **Classes in the ship files** (a `class` field beside `role`), class and maker on every ship page, and **concepts** (a ship file can be marked as one: on the site, not yet in the game).
