@@ -203,6 +203,21 @@ This is where Build meets most pilots. The few who design hulls do it in their o
 
 *(Mark, 28 October 2026: "Build it in the Neo for Witchspace.")* A statement ship: a private hotel with a fighter's bones. A lance-head hull nearly two and a half times a Cobra's length (118 m), a glass deck along its spine, two barbs swept back past the tail, 30 t of hold, about 180,000 Cr. Original geometry; its size, hold and character come from Samuel Penn's Traveller sheet. Its maker is Zorgon Petterson, the fast and flashy yard, keeping its 1984 name as homage ([the shipbuilders](shipbuilders.md)). It beats a Cobra at almost everything, as a statement ship should; what it costs is the price, and being the biggest, most tempting target in the sky.
 
+### The Anaconda: the direction *(Mark, 29 November 2026)*
+
+A first draft (`docs/design/drafts/anaconda.json`) was drawn by the game and shown to Mark: a long dart, 171 m by 80 m and only 18 m deep, with a 60 t hold. Beside the Fer-de-lance she read as a longer Fer-de-lance. Mark: "the Anaconda does not meet the bar." The draft stays a draft; it is not the Anaconda.
+
+What she has to be, in Mark's words: "The Anaconda needs to be just as impressive, and having an Anaconda would be a massive ship carrying massive amounts of cargo. Therefore, it would probably have multiple weapon systems: front, rear, side, below, above, etc. You can imagine, and it potentially would require more than one person to fly it. That said, it would make an excellent NPC ship with a real character, a real story behind it, what it's for, who uses it." He had been looking at how the later games in the series drew her and her Mark II: the premier ships, formidable and impressive.
+
+What follows from that:
+
+- **Massive, and it shows.** Deep-bellied as well as long: bulk from every side, never a sliver. A hold in the hundreds of tonnes (the proportions above say about 350 t).
+- **Armed all round.** Mounts front, rear, on each side, above and below. The game already gives a ship several guns and a rear gun (the Falcon's two vanes, a renowned pirate's tail gun); guns that cover the sides, top and belly are new.
+- **A crew, not a pilot.** More than one person to fly her, so she is not a ship a commander simply buys and flies alone.
+- **An NPC first, with a character.** Met in space with her own story: what she is for, who uses her. Her story is for the ideas board and the community, not decided here.
+- **Too big for a Coriolis slot** as things stand (88 m at most across), like the Titanoboa: as an NPC she never has to dock at one.
+- **Drawn by the community** ([tools, not designs](shipbuilders.md)): a brief with these limits, not another sketch of ours.
+
 ## 7. Stages
 
 1. **Classes in the ship files** (a `class` field beside `role`), class and maker on every ship page, and **concepts** (a ship file can be marked as one: on the site, not yet in the game).
