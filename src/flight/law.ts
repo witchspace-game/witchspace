@@ -2,6 +2,7 @@
 // the law makes of a kill, stray shots, the station's guns and the police who answer a call,
 // running dark, and the police hail. The rules are in game/law.ts.
 
+import { reportPromotion } from '../net/history';
 import { sfx } from '../audio/sound';
 import { boomAt } from '../audio/spatial';
 import { shipById } from '../content/ships';
@@ -330,7 +331,10 @@ export function rateKill(npc: NpcShip | 'crime'): string {
   c.kills = Math.round((c.kills + r.points) * 100) / 100;
   if (r.points > 0) main.noteCardMoment('fight');
   if (rightOn(before, c.kills)) setTimeout(() => flash('Right On Commander!', 3), 1200);
-  if (combatRating(c.kills) !== combatRating(before)) setTimeout(() => flash(`Combat rating: ${combatRating(c.kills)}`, 3), 2600);
+  if (combatRating(c.kills) !== combatRating(before)) {
+    setTimeout(() => flash(`Combat rating: ${combatRating(c.kills)}`, 3), 2600);
+    reportPromotion(combatRating(c.kills)); // kept in the history, and news from Competent (net/history.ts)
+  }
   return classic ? '' : pointsNote(r);
 }
 

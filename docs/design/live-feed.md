@@ -43,7 +43,7 @@ GET https://space.witchspace.org.uk/feed        public, no sign-in, cached 60 s
 }
 ```
 
-`events` is newest first, firsts and clips together, at most 40 (up to 20 of each), with up to 5 sightings (below).
+`events` is newest first, firsts and clips together, at most 40 (up to 20 of each), with up to 5 each of sightings, kills and promotions (below).
 
 ### Firsts
 
@@ -117,6 +117,22 @@ Mark met the Falcon and found the home page silent: "Surely it should be 'Falcon
 - **`who`** is `falcon` for now; other Legends would be new values. `galaxy` and `system` are numbers, as for a first: the page names the system.
 - **Suggested line for the home page:** "The Falcon, spotted at Riedquat by CMDR JAMESON · 2 hours ago". Callsign only, never a transponder number.
 - **It can be faked** by someone who writes their own request, as a first can. It is tied to an account, limited to one an hour, and an admin wipe of a cheat's firsts takes their sightings too.
+
+### The history: kills and promotions *(Mark, 29 November 2026)*
+
+Asked whether one commander taking down another in shared space would be reported ("because that would be great"), and whether to name the loser: "both are fine. I'd also keep a history because this could be interesting to see the history of kills ... and promotions would be an interesting thing to put into the history as well, so we just need to know."
+
+So the server keeps a **history** (`server/src/history.ts`, table `history`): every kill between commanders and every promotion, for good, not just the feed's 48 hours. The feed shows the newest of each. Nothing reads the whole history yet; a page that wants it needs a `GET` adding.
+
+```
+{ "kind": "kill",      "t": 1795936596543, "callsign": "JAMESON", "victim": "MOXON", "galaxy": 0, "system": 7, "cause": "laser" }
+{ "kind": "promotion", "t": 1795936596543, "callsign": "JAMESON", "rating": "Deadly" }
+```
+
+- **`kill`:** one commander destroyed another in shared space, by `laser` or `missile`. The shared-space room decides every hit itself, so this is the server's own word and can't be claimed by a player. A collision is nobody's kill. Both commanders are named, by callsign. Up to 5 in the feed. Suggested line: "CMDR JAMESON destroyed CMDR MOXON at Lave".
+- **`promotion`:** a commander's combat rating went up, told by the game (`POST /me/promotions {rating}`), signed-in commanders with a callsign only. It is a claim, so it is taken only upwards and at most three a day. Every one is kept; the feed carries those from **Competent** up, at most 5. Suggested line: "CMDR JAMESON is now rated Deadly".
+- **Bounty kills** are not in the game yet: destroying a commander is always a crime today. When a wanted commander carries a price, a bounty kill becomes a third kind (or a `bounty` on the kill), so the news can tell a hunter from a murderer.
+- **Deleting an account** takes its history with it (archived for the 90 days, as its firsts are), and the kills where it was the one destroyed.
 
 ### Privacy
 

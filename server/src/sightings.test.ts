@@ -13,7 +13,7 @@ describe('sightings of the Falcon', () => {
 
   it('are in the feed with the rest, newest first, a few at most, and only their agreed fields', () => {
     const many = Array.from({ length: 9 }, (_, i) => sighting(i, { account: 'acc_secret' }));
-    const f = buildFeed([], [], { now: 0, today: 0 }, many);
+    const f = buildFeed([], [], { now: 0, today: 0 }, { sightings: many });
     const seen = f.events.filter((e) => e.kind === 'sighting');
     expect(seen).toHaveLength(FEED_SIGHTINGS);
     expect(seen[0].t).toBe(8);
@@ -29,7 +29,7 @@ describe('how a meeting ended', () => {
   });
 
   it('rides in the feed when there is one', () => {
-    const f = buildFeed([], [], { now: 0, today: 0 }, [sighting(2, { outcome: 'drove-off' }), sighting(1), sighting(0, { outcome: 'nonsense' })]);
+    const f = buildFeed([], [], { now: 0, today: 0 }, { sightings: [sighting(2, { outcome: 'drove-off' }), sighting(1), sighting(0, { outcome: 'nonsense' })] });
     expect(f.events.map((e) => (e as SightingEvent).outcome)).toEqual(['drove-off', undefined, undefined]);
   });
 });
