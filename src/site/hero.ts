@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { listedShips as ships } from '../content/ships';
-import { MAX_PIXEL_RATIO, STARS } from '../render/look';
+import { MAX_PIXEL_RATIO, STARS, starSize } from '../render/look';
 import { buildShip } from '../render/shipModel';
 import { setLineResolution } from '../render/wire';
 import { glow } from './glow';
@@ -24,7 +24,7 @@ scene.add(sun);
 
 const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
 
-// A dim starfield.
+// A dim starfield, its stars held to the game's size on a dense screen (STARS.maxPixels), so they stay points and don't catch the glow.
 {
   const pos: number[] = [];
   const col: number[] = [];
@@ -38,7 +38,7 @@ const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: STARS.size, sizeAttenuation: false, vertexColors: true })));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: starSize(renderer.getPixelRatio()), sizeAttenuation: false, vertexColors: true })));
 }
 
 const showcase = ships.filter((s) => s.role !== 'cargo').map(buildShip);
