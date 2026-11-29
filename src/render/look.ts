@@ -53,12 +53,21 @@ export const STARS = {
   count: 2500,
   /** Small enough to stay points (Mark, 2 November 2026: "the stars looked a bit blurry"): at 1.2 the brighter ones caught the glow and wore a halo. */
   size: 0.8,
+  /**
+   * And never more than this many of the screen's own pixels across (Mark, 29 November 2026, on his phone: "it almost
+   * looks a bit blurry"; the desktop looked "cleaner"). On a 2× screen 0.8 came to 1.6 pixels, a block of four, which is
+   * enough to set off the glow: every brighter star wore a halo. At 1.15 a star is one pixel and the glow leaves it alone.
+   */
+  maxPixels: 1.15,
   distance: 8000,
   /** Hue between these (blue to violet), at this saturation; lightness mostly faint, a few up to 0.53. */
   hue: [0.55, 0.7],
   saturation: 0.35,
   lightness: (r: number) => 0.08 + r ** 3 * 0.45,
 } as const;
+
+/** A star's size for the renderer, which multiplies it by the screen's pixel ratio: STARS.size, held to STARS.maxPixels real pixels. */
+export const starSize = (pixelRatio: number) => Math.min(STARS.size, STARS.maxPixels / Math.max(pixelRatio, 0.01));
 
 /** A planet: a lit globe, its grid of latitude and longitude, and a soft rim of air. */
 export const PLANET = {
