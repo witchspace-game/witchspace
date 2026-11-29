@@ -97,12 +97,23 @@ Registered ships whose owners ticked *"Let the galaxy talk about her"* can be na
 Mark met the Falcon and found the home page silent: "Surely it should be 'Falcon spotted' in whatever system it was, no?" And, offered a clock-set circuit with a "last seen" line: "real sightings like I just had makes more sense."
 
 ```
-{ "kind": "sighting", "t": 1795936596543, "who": "falcon", "callsign": "JAMESON", "galaxy": 0, "system": 46 }
+{ "kind": "sighting", "t": 1795936596543, "who": "falcon", "callsign": "JAMESON", "galaxy": 0, "system": 46, "outcome": "drove-off" }
 ```
 
-- **What it is:** a commander really met a Legend. The game reports it at the hull read ("Hull read · FALCON"), whether or not it came to a fight (`src/net/sightings.ts`, `POST /me/sightings {who, galaxy, system}`).
+- **What it is:** a commander really met a Legend. The game reports it at the hull read ("Hull read · FALCON"), whether or not it came to a fight (`src/net/sightings.ts`, `POST /me/sightings {who, galaxy, system, outcome?}`).
 - **Who:** signed-in commanders with a callsign only. Signed out, the game sends nothing, so there is nothing anonymous to fake.
 - **How many:** one a commander an hour; the feed carries the five newest inside its 48 hours. Rows are deleted after 72 hours, and with the account.
+- **`outcome`** *(Mark, 29 November 2026: news written by the game, never typed by a player)*, when the game knows how it ended; absent when she was only seen (you ran, or left the system). A second report within the hour sets it on the same sighting.
+
+  | `outcome` | What happened | Suggested line |
+  |---|---|---|
+  | absent | She was seen | "The Falcon, spotted at Riedquat by CMDR JAMESON" |
+  | `passed` | She read the hold, found nothing worth her while, and left | "The Falcon looked over CMDR JAMESON's hold at Riedquat and passed by" |
+  | `paid` | The commander handed over her price | "The Falcon took her price from CMDR JAMESON at Riedquat" |
+  | `robbed` | She won the fight and took it | "The Falcon beat CMDR JAMESON at Riedquat and took her price" |
+  | `drove-off` | The commander beat her | "CMDR JAMESON drove off the Falcon at Riedquat" |
+
+  A page should treat an outcome it doesn't know as absent.
 - **`who`** is `falcon` for now; other Legends would be new values. `galaxy` and `system` are numbers, as for a first: the page names the system.
 - **Suggested line for the home page:** "The Falcon, spotted at Riedquat by CMDR JAMESON · 2 hours ago". Callsign only, never a transponder number.
 - **It can be faked** by someone who writes their own request, as a first can. It is tied to an account, limited to one an hour, and an admin wipe of a cheat's firsts takes their sightings too.

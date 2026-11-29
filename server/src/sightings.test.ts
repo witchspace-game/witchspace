@@ -21,3 +21,15 @@ describe('sightings of the Falcon', () => {
     expect(Object.keys(seen[0]).sort()).toEqual(['callsign', 'galaxy', 'kind', 'system', 't', 'who']);
   });
 });
+
+describe('how a meeting ended', () => {
+  it('takes the outcomes the game knows, and no others', () => {
+    for (const outcome of ['passed', 'paid', 'robbed', 'drove-off']) expect(isRealSighting({ who: 'falcon', galaxy: 0, system: 46, outcome })).toBe(true);
+    expect(isRealSighting({ who: 'falcon', galaxy: 0, system: 46, outcome: 'won the lottery' })).toBe(false);
+  });
+
+  it('rides in the feed when there is one', () => {
+    const f = buildFeed([], [], { now: 0, today: 0 }, [sighting(2, { outcome: 'drove-off' }), sighting(1), sighting(0, { outcome: 'nonsense' })]);
+    expect(f.events.map((e) => (e as SightingEvent).outcome)).toEqual(['drove-off', undefined, undefined]);
+  });
+});

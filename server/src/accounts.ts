@@ -20,7 +20,7 @@ import { judgeCallsign, NAMES, nameKey, nameRule, type CallsignLookups } from '.
 import { allowance, isRealClaim, MAX_CLAIMS } from './firsts';
 import { isResult, RECORD_WINDOW, RESULT_GAP, summarise, type How } from './renowned';
 import { FEED_EACH, FLYING_NOW, type FirstEvent, type Flying, type SightingEvent } from './feed';
-import { FEED_SIGHTINGS, isRealSighting, SIGHTING_EVERY, SIGHTING_KEPT, type Sighted } from './sightings';
+import { FEED_SIGHTINGS, isRealSighting, SIGHTING_EVERY, SIGHTING_KEPT, type Outcome, type Sighted } from './sightings';
 import { deviceKind } from './device';
 import { isHuman, json, networkOf, randomToken, sha256 } from './http';
 import { assignmentId, assignmentWaiting, CONTACT, CONTACT_COMPANIES, type CompanyId } from './contact';
@@ -181,7 +181,7 @@ export class Accounts extends DurableObject<AccountsEnv> {
       galaxy INTEGER NOT NULL, system INTEGER NOT NULL, body TEXT NOT NULL, account TEXT NOT NULL, at INTEGER NOT NULL,
       PRIMARY KEY (galaxy, system, body))`);
     // Sightings of a Legend (sightings.ts): a commander really met the Falcon, for the live feed.
-    this.sql.exec('CREATE TABLE IF NOT EXISTS sightings (account TEXT NOT NULL, who TEXT NOT NULL, galaxy INTEGER NOT NULL, system INTEGER NOT NULL, at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sightings (account TEXT NOT NULL, who TEXT NOT NULL, galaxy INTEGER NOT NULL, system INTEGER NOT NULL, at INTEGER NOT NULL, outcome TEXT)');
     // Renowned pirates (renowned.ts): how commanders' meetings with each went, for everyone's story.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS renowned (galaxy INTEGER NOT NULL, system INTEGER NOT NULL, account TEXT NOT NULL, how TEXT NOT NULL, at INTEGER NOT NULL)`);
     // Submissions (submissions.ts): ships and modules handed in, private to their author and the maintainers.
@@ -375,9 +375,9 @@ export class Accounts extends DurableObject<AccountsEnv> {
   /** For the live feed (feed.ts): firsts since `since` by commanders with a callsign, and how many are flying. Public totals only. */
   feed(since: number): { firsts: FirstEvent[]; flying: Flying; sightings: SightingEvent[] } {
     const sightings = this.sql
-      .exec('SELECT g.at, g.who, g.galaxy, g.system, a.callsign FROM sightings g JOIN accounts a ON a.id = g.account WHERE g.at > ? AND a.callsign IS NOT NULL ORDER BY g.at DESC LIMIT ?', since, FEED_SIGHTINGS)
+      .exec('SELECT g.at, g.who, g.galaxy, g.system, g.outcome, a.callsign FROM sightings g JOIN accounts a ON a.id = g.account WHERE g.at > ? AND a.callsign IS NOT NULL ORDER BY g.at DESC LIMIT ?', since, FEED_SIGHTINGS)
       .toArray()
-      .map((r): SightingEvent => ({ kind: 'sighting', t: r.at as number, who: r.who as Sighted, callsign: r.callsign as string, galaxy: r.galaxy as number, system: r.system as number }));
+      .map((r): SightingEvent => ({ kind: 'sighting', t: r.at as number, who: r.who as Sighted, callsign: r.callsign as string, galaxy: r.galaxy as number, system: r.system as number, ...(r.outcome ? { outcome: r.outcome as Outcome } : {}) }));
     const firsts = this.sql
       .exec('SELECT f.at, f.galaxy, f.system, f.body, a.callsign FROM firsts f JOIN accounts a ON a.id = f.account WHERE f.at > ? AND a.callsign IS NOT NULL ORDER BY f.at DESC LIMIT ?', since, FEED_EACH)
       .toArray()
@@ -388,16 +388,21 @@ export class Accounts extends DurableObject<AccountsEnv> {
     return { firsts, flying: { now, today }, sightings };
   }
 
-  /** POST /me/sightings {who, galaxy, system}: you have just met a Legend. One an hour a commander; returns whether it was kept. */
+  /** POST /me/sightings {who, galaxy, system, outcome?}: you have just met a Legend, or how it ended. One meeting an hour a commander; returns whether it was kept. */
   private async reportSighting(request: Request, account: Account): Promise<Response> {
     if (!account.callsign) return json({ error: 'Choose a callsign first' }, 409);
     const body = await request.json().catch(() => null);
     if (!isRealSighting(body)) return json({ error: 'Not a sighting' }, 400);
     const now = Date.now();
     this.sql.exec('DELETE FROM sightings WHERE at < ?', now - SIGHTING_KEPT);
-    const recent = this.sql.exec('SELECT COUNT(*) AS n FROM sightings WHERE account = ? AND at > ?', account.id, now - SIGHTING_EVERY).one().n as number;
-    if (recent > 0) return json({ kept: false });
-    this.sql.exec('INSERT INTO sightings (account, who, galaxy, system, at) VALUES (?, ?, ?, ?, ?)', account.id, body.who, body.galaxy, body.system, now);
+    // One meeting an hour: a second report in that time can only say how it ended.
+    const last = this.sql.exec('SELECT rowid AS id FROM sightings WHERE account = ? AND who = ? AND at > ? ORDER BY at DESC LIMIT 1', account.id, body.who, now - SIGHTING_EVERY).toArray()[0];
+    if (last) {
+      if (!body.outcome) return json({ kept: false });
+      this.sql.exec('UPDATE sightings SET outcome = ? WHERE rowid = ?', body.outcome, last.id as number);
+      return json({ kept: true });
+    }
+    this.sql.exec('INSERT INTO sightings (account, who, galaxy, system, at, outcome) VALUES (?, ?, ?, ?, ?, ?)', account.id, body.who, body.galaxy, body.system, now, body.outcome ?? null);
     return json({ kept: true });
   }
 
