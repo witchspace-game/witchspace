@@ -218,6 +218,19 @@ What follows from that:
 - **Too big for a Coriolis slot** as things stand (88 m at most across), like the Titanoboa: as an NPC she never has to dock at one.
 - **Drawn by the community** ([tools, not designs](shipbuilders.md)): a brief with these limits, not another sketch of ours.
 
+**Decided the same day** (Mark, after reading how the series' later games describe her Mark II: about 168 m by 74 m by 27 m, four seats, a crew):
+
+- **She is a heavy freighter.** "I like the freighter idea." Something to escort, something to rob, and a reason for the Falcon.
+- **Two square prongs at her stern.** "I do like the two square prongs that make her immediately identifiable." Ours to draw in our own proportions: the idea of a forked stern, never that ship's outline ([CONTRIBUTING](../../CONTRIBUTING.md#legends-and-homages)).
+- **No hangar; a docking ring.** "She isn't big enough to have internal hangars for defensive ships but she could have a docking ring for ships to dock with her, including fuelling ships etc. (think fuel cells)." So escorts and tenders couple to her from outside. The natural place is the cradle between the prongs, which gives the fork a job.
+- **Size:** the same class as the first draft's length and width, about 170 m by 75 m, but deep: 28 m or more, and thick along most of her length.
+
+**The brief, in draft** (the words for the community are Marketing's to polish; her story goes to the ideas board):
+
+> **Anaconda · heavy freighter · Cowell & MgRath.** About 170 m long, 75 m across, at least 28 m deep: a slab, not a dart. Thick from the shoulders to the stern, where she forks into two square prongs with a docking ring between them. Gun mounts fore and aft, on each flank, above and below. A hold of about 350 t. A crew of four. No more than 60 flat panels: one clear shape that reads from every side, and from behind most of all. Original geometry: evoke the idea, copy no ship.
+
+Still to build in the game when a design is chosen: guns that cover her sides, top and belly; ships coupling to her ring (escorts, a fuel tender's cells); and her manners as an NPC.
+
 ## 7. Stages
 
 1. **Classes in the ship files** (a `class` field beside `role`), class and maker on every ship page, and **concepts** (a ship file can be marked as one: on the site, not yet in the game).
