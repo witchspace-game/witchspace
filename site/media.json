@@ -321,9 +321,9 @@
       "caption": "A famine at Rexebe, caught as it happened: the food price climbing, with the news that moved it marked on the chart.",
       "width": 1920,
       "height": 1080,
-      "hash": "c63bc2aa2847e18a9f7cb49d0bc35a990484c447",
-      "version": 1792861345,
-      "bytes": 249851
+      "hash": "4e3b8799bdb9caa6616537dc5e22b1948dfc4371",
+      "version": 1795957120,
+      "bytes": 194048
     },
     {
       "id": "company-contracts",
@@ -334,9 +334,9 @@
       "caption": "The contracts board: work for the four trading companies, each with its own standing and its own file on you.",
       "width": 1920,
       "height": 1080,
-      "hash": "fa5d377b5068d31e64f12363dfb71c8bd1a93588",
-      "version": 1792861346,
-      "bytes": 274290
+      "hash": "fa3ceb9d2fb10c911de69556a2d672673755cced",
+      "version": 1795957122,
+      "bytes": 253696
     },
     {
       "id": "news-at-lave",
@@ -347,9 +347,9 @@
       "caption": "News travels at the speed of ships: famines, booms and a station rising, each with how old it was when it arrived.",
       "width": 1920,
       "height": 1080,
-      "hash": "48de7b0813c23a10dee720eb66eb9aaba0f8e9a6",
-      "version": 1792861348,
-      "bytes": 290827
+      "hash": "ceb08209ea2f52c9492790fb240b6f15f4b64f8c",
+      "version": 1795957124,
+      "bytes": 281909
     },
     {
       "id": "exchange",
@@ -358,11 +358,11 @@
       "file": "public/screens/exchange.jpg",
       "title": "The market",
       "caption": "Every station runs a live market. The list shows what's cheap here and what sells well, and each good has its chart, its fair value and what the station holds. NPC traders, supply chains and world events move the prices.",
-      "hash": "a0b6ffaa057ee1c61e999bb9a126f36514a8284f",
-      "version": 1792586715,
-      "width": 1600,
-      "height": 900,
-      "bytes": 267908
+      "hash": "f925abda7015fdfc8de03589405b4dcd36c4c959",
+      "version": 1795957126,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 200248
     },
     {
       "id": "exchange-trade",
@@ -371,7 +371,12 @@
       "file": "public/screens/exchange-trade.jpg",
       "title": "The trade window",
       "caption": "On a computer, press Buy or Sell and the chart opens beside the order: what you'll pay or get, the average price, and how far your own order moves the price. The order book is a tab away.",
-      "added": "2026-11-20"
+      "added": "2026-11-20",
+      "hash": "766200d5b41d7d2ffeb2368aae5a51b963b2c268",
+      "version": 1795957128,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 208900
     },
     {
       "id": "hangar",
@@ -380,11 +385,11 @@
       "file": "public/screens/hangar.jpg",
       "title": "The hangar",
       "caption": "The equipment shop, with what you fit drawn on the ship in its berth.",
-      "hash": "07564acd698890cd822986c9cc06f7a7e8aebb01",
-      "version": 1792586718,
-      "width": 1600,
-      "height": 900,
-      "bytes": 230026
+      "hash": "dc018904d75e80567fab253365488e907b4fecbc",
+      "version": 1795957130,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 287452
     },
     {
       "id": "contracts",
@@ -395,9 +400,9 @@
       "caption": "The contracts board at Lave. The companies supply the cargo; you fly it there within so many jumps and get paid on delivery.",
       "width": 1920,
       "height": 1080,
-      "hash": "1b0bcae359623ac48af0a93ab023ffdaf7f68757",
-      "version": 1792686423,
-      "bytes": 235579
+      "hash": "0d9a7e32c7a9909ab8d105f439e0e1b3bd7ae072",
+      "version": 1795957131,
+      "bytes": 240219
     },
     {
       "id": "trade-computer",
@@ -408,9 +413,9 @@
       "caption": "The ship's computer ranks the best trade runs from where you're docked, so you can see what to carry and where.",
       "width": 1920,
       "height": 1080,
-      "hash": "541cedcd6ab1617d6dc6a95eedc453df330edef7",
-      "version": 1792686423,
-      "bytes": 157477
+      "hash": "05421f248f213d930da72ccee0c3cc2af81fb543",
+      "version": 1795957133,
+      "bytes": 179641
     },
     {
       "id": "surveying-diso",
