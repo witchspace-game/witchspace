@@ -18,6 +18,8 @@ export interface Viewer {
   snapshot(width: number, height: number): HTMLCanvasElement;
   /** On paper: show her as a drawing (false) or lit, in neo-vector (true). Off paper she's always lit. */
   light(on: boolean): void;
+  /** The game's bloom on (the default) or off: off, a designer sees clean lines and every detail. */
+  bloom(on: boolean): void;
 }
 
 /** `ink`: on paper, start her as a drawing (a ship's own page); everywhere else she's in space, lit. */
@@ -119,6 +121,9 @@ export function viewer(canvas: HTMLCanvasElement, { ink = false }: { ink?: boole
     },
     light(on) {
       if (paper) litTarget = on ? 1 : 0;
+    },
+    bloom(on) {
+      bloom.enabled = on;
     },
   };
 }

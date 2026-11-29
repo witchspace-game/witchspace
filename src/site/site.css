@@ -1630,14 +1630,37 @@ button.link { padding: 0; border: 0; background: none; color: var(--accent); fon
 .connection-list .armed { border-color: var(--amber); color: var(--amber); }
 .connect-more { margin-top: 8px; }
 
+/* /ship-editor/: the AI route first (Mark, 29 Nov: "make the AI route the main way in"), then the drawing editor. */
+.ai-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
+.ai-steps li { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.ai-steps h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 18px; }
+.ai-steps p { margin: 0 0 10px; }
+.ai-steps code.mcp-url { display: inline-block; margin: 0 6px 6px 0; padding: 4px 8px; overflow-wrap: anywhere; color: var(--accent); }
+.ai-where summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+.ai-where ul { margin: 8px 0 0; font-size: 15px; }
+.ai-where code { overflow-wrap: anywhere; }
+.ai-prompt q { display: block; margin-bottom: 8px; font-style: italic; }
+.ai-then { margin-top: 20px; }
+.ai-then h3 { margin: 0 0 6px; font-size: 18px; }
+.ai-then ul { margin: 0 0 10px; padding-left: 20px; }
+.ai-then li { margin: 4px 0; }
+.editor-section { padding-top: 0; }
+.editor-3d { position: relative; }
+.editor-3d .in-game { position: absolute; top: 10px; right: 10px; }
+.editor-3d .in-game[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 900px) {
+  .ai-steps { grid-template-columns: 1fr; }
+}
+
 /* /ship-editor/: blueprints beside the ship glowing in 3D. */
 .editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .editor-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
-/* On a wide screen the 3D view and the three blueprints are four equal squares, so a view and its result sit side by side. */
-.editor-stage > .editor-views { display: contents; }
+/* On a wide screen the 3D view goes across the top, big enough to see her detail (Mark), with the three blueprints in a row below. */
+.editor-stage > .editor-views { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.editor-stage > .editor-3d { grid-column: 1 / -1; }
 .editor-stage > .editor-tools, .editor-stage > .editor-tip { grid-column: 1 / -1; }
 .editor-3d { border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; background: #04060b; }
-.editor-3d canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; cursor: grab; }
+.editor-3d canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; touch-action: none; cursor: grab; }
 .editor-3d p { margin: 0; padding: 20px; }
 .editor-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .editor-view { margin: 0; position: relative; border-radius: var(--radius); border: 1px solid var(--border); background: #05080f; overflow: hidden; }
@@ -1691,8 +1714,8 @@ button.link { padding: 0; border: 0; background: none; color: var(--accent); fon
 @media (max-width: 900px) {
   .editor-layout { grid-template-columns: 1fr; }
   .editor-stage { display: flex; flex-direction: column; }
-  .editor-stage > .editor-views { display: grid; }
-  .editor-3d canvas { height: 260px; aspect-ratio: auto; }
+  .editor-stage > .editor-views { display: grid; grid-template-columns: 1fr; }
+  .editor-3d canvas { height: 360px; aspect-ratio: auto; }
   .editor-tabs { display: flex; gap: 6px; }
   .editor-tabs button { flex: 1; padding: 8px; border-radius: var(--radius-ctl); border: 1px solid var(--border); background: transparent; color: var(--muted); font: 14px var(--font); }
   .editor-tabs button[aria-selected='true'] { border-color: var(--accent); color: var(--fg); }

@@ -1,10 +1,54 @@
-<!-- {"head": "    <meta name=\"robots\" content=\"noindex, follow\" />\n", "path": "/ship-editor/", "title": "Ship editor · Witchspace", "description": "Design a ship for Witchspace, the free space game you play in your browser: place its points, watch it glow in neo-vector, check it as you go and hand it in. No code, no GitHub.", "scripts": ["/src/site/editor.ts"], "bodyClass": "submit-page editor-page"} -->
-<section class="section">
+<!-- {"head": "    <meta name=\"robots\" content=\"noindex, follow\" />\n", "path": "/ship-editor/", "title": "Design a ship · Witchspace", "description": "Design a ship for Witchspace, the free space game you play in your browser. Describe her to your AI assistant and it builds her, checks her against the game's rules and shows her to you. Or draw her yourself, point by point. No code, no GitHub.", "scripts": ["/src/site/editor.ts"], "bodyClass": "submit-page editor-page"} -->
+<section class="section ai-first">
   <div class="section-head">
     <p class="kicker">Build</p>
+    <h2>Describe your ship</h2>
+    <p class="lede">You don't need to draw. Tell your AI assistant the ship you have in mind, and it builds her for Witchspace: it checks her against the game's rules, shows you her from every side, and changes her as you talk. When you're happy, it hands her in under your callsign.</p>
+  </div>
+
+  <ol class="ai-steps">
+    <li>
+      <h3><span class="step-n">1</span> Add Witchspace to your assistant</h3>
+      <p>Copy this address and add it as a connector.</p>
+      <p><code class="mcp-url">https://space.witchspace.org.uk/mcp/build</code> <button type="button" class="button small" data-copy="https://space.witchspace.org.uk/mcp/build">Copy</button></p>
+      <details class="ai-where">
+        <summary>Where to add it</summary>
+        <ul class="doc">
+          <li><strong>Claude:</strong> Settings, Connectors, Add custom connector, and paste the address.</li>
+          <li><strong>ChatGPT:</strong> Settings, Connectors (developer mode), Create, and paste the address.</li>
+          <li><strong>Claude Code:</strong> <code>claude mcp add --transport http witchspace https://space.witchspace.org.uk/mcp/build</code></li>
+          <li><strong>Cursor and others:</strong> add it as a remote MCP server (streamable HTTP).</li>
+        </ul>
+      </details>
+    </li>
+    <li>
+      <h3><span class="step-n">2</span> Sign in and say yes</h3>
+      <p>Your assistant opens a page on this site. Sign in, choose a callsign if you haven't, and press <b>Allow</b>. It can then hand in work as you, and nothing goes public until a maintainer accepts it. You can see and disconnect it any time on <a href="/connect/">your connected assistants</a>.</p>
+    </li>
+    <li>
+      <h3><span class="step-n">3</span> Describe her</h3>
+      <p>Say what she's for, who flies her and how she should feel. For example:</p>
+      <p class="ai-prompt"><q>Design a Witchspace ship: a fast courier for the Carriers' Mutual, long and narrow, built to outrun pirates rather than fight them.</q> <button type="button" class="button small ghost" data-copy="Design a Witchspace ship: a fast courier for the Carriers' Mutual, long and narrow, built to outrun pirates rather than fight them.">Copy</button></p>
+    </li>
+  </ol>
+
+  <div class="ai-then">
+    <h3>Then</h3>
+    <ul>
+      <li>It builds her and checks her: a sound hull that fits the docking slot, balanced against the fleet.</li>
+      <li>It shows her to you from six sides, beside a Cobra for scale.</li>
+      <li>You steer in words: "make her wider", "a longer nose", "more like a hawk".</li>
+      <li>Say "submit it" and she goes to a maintainer for review, credited to your callsign and marked as made with AI.</li>
+    </ul>
+    <p class="muted small">Want a brief to work to? The <a href="/design/system-infrastructure/">first prison's sections</a> are open for designs. <a href="/get-involved/#ai">More about using AI</a>.</p>
+  </div>
+</section>
+
+<section class="section editor-section" id="draw">
+  <div class="section-head">
+    <p class="kicker">Or draw her yourself</p>
     <h2>Ship editor</h2>
-    <p class="lede">See a ship, tweak it, check it and hand it in. The editor mirrors your points and makes the faces, so it's always a sound hull, and it keeps your drawing in this browser as you go.</p>
-    <p class="editor-tools-note">Designing a whole ship? Use the tools you know. <a href="/connect/">Connect your AI assistant</a> and ask it for the ship you have in mind: it checks the design against the game's rules and hands it in. Then open it here to look it over.</p>
+    <p class="lede">Place her points in three blueprints and watch her take shape. The editor mirrors your points and makes the faces, so she's always a sound hull, and it keeps your drawing in this browser as you go. Your assistant's ships open here too, to look over.</p>
   </div>
 
   <div class="link-offer" id="link-offer" role="alert" hidden>
@@ -16,6 +60,7 @@
     <div class="editor-stage">
       <div class="editor-3d">
         <canvas id="editor-canvas" aria-label="Your ship, turning. Drag to turn it."></canvas>
+        <button type="button" class="button small ghost in-game" id="in-game" aria-pressed="false">As in the game</button>
       </div>
       <div class="editor-tabs" role="tablist" aria-label="Blueprint view"></div>
       <div class="editor-views" id="views"></div>

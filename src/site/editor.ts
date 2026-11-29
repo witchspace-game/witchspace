@@ -123,19 +123,32 @@ tabs.addEventListener('click', (e) => {
 });
 
 let view3d: Viewer | null = null;
+/** The 3D view in clean lines (the default, Mark: "too much glow to make the detail really hard to see") or as in the game. */
+let asInGame = false;
+const inGame = $<HTMLButtonElement>('#in-game');
 try {
   view3d = viewer($<HTMLCanvasElement>('#editor-canvas'));
+  view3d.bloom(false);
+  inGame.addEventListener('click', () => {
+    asInGame = !asInGame;
+    inGame.setAttribute('aria-pressed', String(asInGame));
+    view3d!.bloom(asInGame);
+    show3d(shipFile(draft));
+  });
 } catch {
   $('.editor-3d').innerHTML = '<p class="muted small">Your browser can’t show the 3D view (no WebGL), but the blueprints work.</p>';
 }
 let showQueued = false;
+const CLEAN_GLOW = 0.55;
 function show3d(file: Record<string, unknown>) {
   if (!view3d || showQueued) return;
   showQueued = true;
   requestAnimationFrame(() => {
     showQueued = false;
     const g = file.geometry as ShipDef['geometry'];
-    if (g.faces.length) view3d!.show({ ...(file as unknown as ShipDef), credits: { authors: ['you'], license: 'CC-BY-SA-4.0' } });
+    const def = file as unknown as ShipDef;
+    // Clean lines: no bloom, and the colour held below white so a line keeps its hue.
+    if (g.faces.length) view3d!.show({ ...def, style: asInGame ? def.style : { ...def.style, glow: CLEAN_GLOW }, credits: { authors: ['you'], license: 'CC-BY-SA-4.0' } });
   });
 }
 
