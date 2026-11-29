@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galaxy } from '../galaxy/generate';
 import { poisOf } from '../game/explore';
-import { chartedWhat, clipTitle, commanderLines, EMPTY, featuredClip, flyingLine, parseFeed, type Charted } from './feed';
+import { chartedWhat, clipTitle, commanderLines, EMPTY, featuredClip, flyingLine, parseFeed, spottedTitle, type Charted, type Spotted } from './feed';
 
 const t = 1_793_045_139_740;
 
@@ -24,6 +24,24 @@ describe('the feed from the server', () => {
   it('survives nothing at all', () => {
     expect(parseFeed(null)).toEqual({ events: [], flying: { now: 0, today: 0 } });
     expect(parseFeed('<html>')).toEqual({ events: [], flying: { now: 0, today: 0 } });
+  });
+});
+
+describe('a sighting of the Falcon', () => {
+  it('names the system and the callsign, and drops what makes no sense', () => {
+    const f = parseFeed({
+      events: [
+        { kind: 'sighting', t, who: 'falcon', callsign: 'JAMESON', galaxy: 0, system: 46 },
+        { kind: 'sighting', t, who: 'someone-else', callsign: 'JAMESON', galaxy: 0, system: 46 },
+        { kind: 'sighting', t, who: 'falcon', callsign: 'JAMESON', galaxy: 0, system: 300 },
+        { kind: 'sighting', t, who: 'falcon', galaxy: 0, system: 46 },
+      ],
+    });
+    const lines = commanderLines(f);
+    expect(lines).toHaveLength(1);
+    const s = lines[0] as Spotted;
+    expect(s.kind).toBe('spotted');
+    expect(spottedTitle(s)).toBe(`The Falcon, spotted at ${galaxy(0)[46].name} by CMDR JAMESON`);
   });
 });
 

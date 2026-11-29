@@ -22,8 +22,17 @@ export interface ClipEvent {
   system: string;
   hearts: number;
 }
+/** A commander read a legend's hull: only the Falcon for now. */
+export interface SightingEvent {
+  kind: 'sighting';
+  t: number;
+  who: 'falcon';
+  callsign: string;
+  galaxy: number;
+  system: number;
+}
 export interface Feed {
-  events: (FirstEvent | ClipEvent)[];
+  events: (FirstEvent | ClipEvent | SightingEvent)[];
   flying: { now: number; today: number };
 }
 
@@ -31,6 +40,8 @@ export const EMPTY: Feed = { events: [], flying: { now: 0, today: 0 } };
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+/** Eight galaxies of 256 systems: anything else would generate a galaxy that isn't there. */
+const inGalaxy = (g: number, s: number) => Number.isInteger(g) && Number.isInteger(s) && g >= 0 && g <= 7 && s >= 0 && s <= 255;
 
 /** The feed as sent, keeping only the events it knows and that make sense: new kinds are ignored, not broken on. */
 export function parseFeed(raw: unknown): Feed {
@@ -44,14 +55,19 @@ export function parseFeed(raw: unknown): Feed {
       const s = num(e.system) ?? -1;
       const callsign = str(e.callsign);
       const body = str(e.body);
-      // Eight galaxies of 256 systems: anything else would generate a galaxy that isn't there.
-      if (!Number.isInteger(g) || !Number.isInteger(s) || g < 0 || g > 7 || s < 0 || s > 255 || !callsign || !body) continue;
+      if (!inGalaxy(g, s) || !callsign || !body) continue;
       events.push({ kind: 'first', t, callsign, galaxy: g, system: s, body });
     } else if (e.kind === 'clip') {
       const id = str(e.id);
       const title = str(e.title);
       if (!id || !/^[\w-]+$/.test(id) || !title) continue;
       events.push({ kind: 'clip', t, id, title, system: str(e.system) ?? '', hearts: num(e.hearts) ?? 0 });
+    } else if (e.kind === 'sighting') {
+      const g = num(e.galaxy) ?? -1;
+      const s = num(e.system) ?? -1;
+      const callsign = str(e.callsign);
+      if (e.who !== 'falcon' || !inGalaxy(g, s) || !callsign) continue;
+      events.push({ kind: 'sighting', t, who: 'falcon', callsign, galaxy: g, system: s });
     }
   }
   events.sort((a, b) => b.t - a.t);
@@ -66,7 +82,18 @@ export interface Charted {
   where: StarSystem;
   bodies: string[];
 }
-export type CommanderLine = Charted | ClipEvent;
+/** A legend seen somewhere real, by a commander who read her hull. */
+export interface Spotted {
+  kind: 'spotted';
+  t: number;
+  who: 'falcon';
+  callsign: string;
+  where: StarSystem;
+}
+export type CommanderLine = Charted | ClipEvent | Spotted;
+
+/** "The Falcon, spotted at Riedquat by CMDR JAMESON". */
+export const spottedTitle = (c: Spotted) => `The Falcon, spotted at ${c.where.name} by CMDR ${c.callsign}`;
 
 /** Firsts grouped by trip (one claim brings several bodies home at once), with clips, newest first. */
 export function commanderLines(feed: Feed): CommanderLine[] {
@@ -75,6 +102,10 @@ export function commanderLines(feed: Feed): CommanderLine[] {
   for (const e of feed.events) {
     if (e.kind === 'clip') {
       out.push(e);
+      continue;
+    }
+    if (e.kind === 'sighting') {
+      out.push({ kind: 'spotted', t: e.t, who: e.who, callsign: e.callsign, where: galaxy(e.galaxy)[e.system] });
       continue;
     }
     const key = `${e.t}|${e.callsign}|${e.galaxy}|${e.system}`;
