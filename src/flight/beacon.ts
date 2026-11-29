@@ -1,7 +1,9 @@
 // The emergency beacon and surrender (moved from main.ts): the fixed calls every ship can make,
 // who answers them, holding still for the police, and the radio's own frame.
 
+import * as THREE from 'three';
 import { sfx } from '../audio/sound';
+import type { NpcShip } from '../game/npc';
 import { FUEL_PRICE, fuelCapacity, hasEquipment, saveCommander } from '../game/commander';
 import { carriesContraband, hasLaw, legalStatus, settle } from '../game/law';
 import { isTouch, setTouchSpeed, type FlightInput } from '../game/input';
@@ -12,6 +14,8 @@ import { flash } from '../ui/hud';
 import { distanceLy, galaxy, systemAt } from '../galaxy/generate';
 import { escapeHtml } from '../ui/escape';
 import { playTunnel } from '../ui/tunnel';
+import { openChargeSheet } from '../ui/chargeSheet';
+import { openRapSheet } from '../ui/rapSheet';
 import { onTap } from '../ui/touch';
 import { BEACON_CALLS, beacon, newBeacon, type BeaconCall } from '../game/radio';
 import { $, cmdr, currentSystem, game, modern } from '../core';
@@ -22,14 +26,12 @@ import { exploring } from './explore';
 import { MAX_POLICE, STATION_SPACE, becomeOffender, dockingBanned, identified, isFugitive, responses, spawnViper } from './law';
 
 import type { State } from '../core';
-import type { Settlement } from '../game/law';
 import { vennStanding } from '../game/odile';
 /** What main.ts still owns (it fills these in at start). */
 const main = {} as {
   setState: (next: State) => void;
   enterDocked: (newShip?: boolean) => void;
   setAutopilot: (on: boolean, message?: string | undefined) => void;
-  settlementMessage: (s: Settlement, lead: string) => string;
 };
 export const initBeacon = (hooks: typeof main) => Object.assign(main, hooks);
 
@@ -173,14 +175,56 @@ export function updateContextButton() {
   }
 }
 
-const SURRENDER_TIME = 5; // seconds holding still before the police take you in
+const SURRENDER_WAIT = 30; // seconds: the longest you hold still before they take you in regardless
 const SURRENDER_SPEED = 0.15; // fraction of top speed
+const ESCORT_FROM = 2500; // m: a Viper nearer than this comes to you; otherwise one arrives from this far off
+const ESCORT_AHEAD = 260; // m: she takes station this far off your nose, where you can see her
+const ESCORT_STATION = 85; // m: the slow turn she holds there
+const ESCORT_ALONGSIDE = 240; // m from that spot: close enough to have arrived
+const ESCORT_HOLD = 4; // seconds in front of you, to be seen, before she takes you in
+
+/** How long she has been alongside (0: not yet). */
+let alongside = 0;
+let lastSaid = 0;
+
+/** Her station: off your nose and a little to starboard, in your windscreen. A Viper beside you was a Viper you couldn't see. */
+const beside = () => player.obj.position.clone().add(new THREE.Vector3(0.22, 0.08, 0).applyQuaternion(player.obj.quaternion).add(player.forward()).setLength(ESCORT_AHEAD));
+
+/** The law holds its fire, and one Viper comes out to you: a ship you can see, where there was only a countdown (Mark, 29 November 2026). */
+function callEscort() {
+  const law = ofRole('police').filter((n) => !n.guard && !n.militia);
+  for (const n of law) if (n.target === player) Object.assign(n, { target: null, hostile: false, mode: 'patrol' });
+  const range = (n: NpcShip) => n.obj.position.distanceTo(player.obj.position);
+  let npc = law.sort((a, b) => range(a) - range(b))[0];
+  if (!npc || range(npc) > ESCORT_FROM) {
+    npc = spawnViper(false);
+    const from = station.root.position.clone().sub(player.obj.position);
+    if (from.lengthSq() < 1) from.set(1, 0, 0);
+    npc.obj.position.copy(player.obj.position).addScaledVector(from.normalize(), ESCORT_FROM);
+  }
+  Object.assign(npc, { mode: 'travel', destination: beside(), target: null, hostile: false });
+  flight.surrenderEscort = npc;
+  alongside = lastSaid = 0;
+  radio('police', `${currentSystem().name} police`, 'Surrender acknowledged. Hold still, weapons cold: a Viper is coming out to you.', { flash: 3 });
+}
+
+/** She goes back to her beat (and, if you're still wanted, to the fight). */
+function releaseEscort() {
+  const npc = flight.surrenderEscort;
+  flight.surrenderEscort = null;
+  alongside = 0;
+  if (!npc || !npcs.includes(npc)) return;
+  npc.patrol.centre.copy(station.root.position);
+  npc.patrol.radius = 900;
+  Object.assign(npc, { mode: 'patrol', destination: null });
+}
 
 /** U: hand yourself in. Always works where there's law, and always hurts. */
 export function toggleSurrender() {
   const c = cmdr();
   if (flight.surrenderTimer !== null) {
     flight.surrenderTimer = null;
+    releaseEscort();
     flash('Surrender withdrawn', 1.5);
     return;
   }
@@ -194,14 +238,15 @@ export function toggleSurrender() {
   }
   main.setAutopilot(false);
   flight.countdown = null;
-  flight.surrenderTimer = SURRENDER_TIME;
+  flight.surrenderTimer = SURRENDER_WAIT;
   if (isTouch) setTouchSpeed(0); // the slider drops to all stop with you
-  flash('Surrender signalled · all stop, weapons cold', 2.5);
+  callEscort();
 }
 
 /** Firing or throttling up calls it off. No crime in that: you're just not surrendering. */
 export function breakSurrender(why = 'Weapons fired') {
   flight.surrenderTimer = null;
+  releaseEscort();
   flash(`${why} · surrender withdrawn`, 2);
 }
 
@@ -214,14 +259,37 @@ export function holdForSurrender(input: FlightInput) {
 }
 
 export function updateSurrender(dt: number) {
-  if (flight.surrenderTimer === null) return;
-  // The escort's clock starts once you've slowed down.
-  if (player.speed > player.maxSpeed * SURRENDER_SPEED) return;
-  const before = Math.ceil(flight.surrenderTimer);
+  if (flight.surrenderTimer === null) {
+    if (flight.surrenderEscort) releaseEscort(); // called off somewhere else (a jump, a crime, docking)
+    return;
+  }
+  // She comes on while you slow, and takes station off your side when she's there.
+  let escort = flight.surrenderEscort;
+  if (escort && !npcs.includes(escort)) escort = flight.surrenderEscort = null;
+  const range = escort ? escort.obj.position.distanceTo(player.obj.position) : Infinity;
+  const spot = beside();
+  const off = escort ? escort.obj.position.distanceTo(spot) : Infinity;
+  if (escort && !alongside && off > ESCORT_ALONGSIDE) escort.destination = spot;
+  const stopped = player.speed <= player.maxSpeed * SURRENDER_SPEED;
+  if (escort && !alongside && off <= ESCORT_ALONGSIDE && stopped) {
+    alongside = dt;
+    const from = escort.obj.position.clone().sub(spot);
+    Object.assign(escort.patrol, { radius: ESCORT_STATION, height: 0, angle: Math.atan2(from.z, from.x) });
+    escort.patrol.centre.copy(spot);
+    Object.assign(escort, { mode: 'patrol', destination: null });
+    radio('police', `${currentSystem().name} police`, 'On station off your nose. Stay as you are, Commander: we are taking you in.', { flash: 3 });
+  } else if (alongside) alongside += dt;
+  // The wait only runs once you've slowed down.
+  if (!stopped) return;
   flight.surrenderTimer -= dt;
-  if (Math.ceil(flight.surrenderTimer) < before && flight.surrenderTimer > 0) flash(`Police escort on its way · ${Math.ceil(flight.surrenderTimer)}`, 1.1);
-  if (flight.surrenderTimer <= 0) {
+  if (!alongside && flight.elapsed - lastSaid > 2.5 && Number.isFinite(range)) {
+    lastSaid = flight.elapsed;
+    flash(`Police Viper on her way · ${(range / 1000).toFixed(1)} km`, 2);
+  }
+  if (alongside >= ESCORT_HOLD || flight.surrenderTimer <= 0) {
     flight.surrenderTimer = null;
+    flight.surrenderEscort = null;
+    alongside = 0;
     void surrender();
   }
 }
@@ -231,7 +299,7 @@ async function surrender() {
   sfx.tunnel();
   await playTunnel();
   const c = cmdr();
-  const settlement = settle(c);
+  const settlement = settle(c, false, 'surrendered');
   saveCommander(c);
   // They know exactly who you are now: whatever you did dark here is settled too.
   flight.defiedPolice = flight.hullChecked = false;
@@ -239,5 +307,5 @@ async function surrender() {
   flight.transponderOff = flight.switchOnWhenClear = false;
   for (const n of ofRole('police')) if (n.target === player) n.target = null;
   main.enterDocked();
-  flash(main.settlementMessage(settlement, 'You surrendered · record cleared'), 5);
+  openChargeSheet(settlement, 'You surrendered', currentSystem().name, () => void openRapSheet(c));
 }

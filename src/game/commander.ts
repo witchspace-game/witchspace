@@ -314,6 +314,8 @@ export interface Offence {
   warrant?: boolean;
   /** The flight recorder's moment of it, while that's on this device. */
   moment?: string;
+  /** Not a crime but the answer to them: you settled with the law here, and what it cost (Mark, 29 November 2026). */
+  settled?: { fine: number; paid: number; owed: number };
 }
 
 export interface Commander {

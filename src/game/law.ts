@@ -133,10 +133,27 @@ export const hidingSomething = (c: Commander, system: StarSystem = here(c)) => s
 
 export interface Settlement {
   fine: number;
+  /** The fine before it was cut to your means. */
+  full: number;
   paid: number;
   confiscated: string[];
   impounded: EquipmentId[];
   owed: number;
+  /** What you were here when you settled, and whether a Marshals warrant was lifted. */
+  was: LegalStatus;
+  warrant: boolean;
+  /** What you answered for: the offences on file since you last settled, here or under the warrant. */
+  charges: Offence[];
+}
+
+/** How you came to settle: it's the first line of the entry on your record. */
+export const SETTLED = { surrendered: 'Surrendered to the police', arrival: 'Fined on arrival', paid: 'Settled at the station' } as const;
+
+/** The offences a settlement here answers: on file since you last settled, in this system or under a warrant. */
+export function chargesHere(c: Commander): Offence[] {
+  const sheet = c.rapSheet ?? [];
+  const since = sheet.reduce((last, o, i) => (o.settled ? i : last), -1);
+  return sheet.slice(since + 1).filter((o) => o.warrant || (o.galaxy === c.location.galaxy && o.system === c.location.system));
 }
 
 /**
@@ -155,8 +172,10 @@ const fullFine = (c: Commander) => {
   return (status === 'clean' ? 0 : FINES[status]) + (c.warrant ? FINES.warrant : 0);
 };
 
-export function settle(c: Commander, caught = false): Settlement {
+export function settle(c: Commander, caught = false, how: keyof typeof SETTLED = 'paid', now = Date.now()): Settlement {
   const status = legalStatus(c);
+  const warrant = Boolean(c.warrant);
+  const charges = chargesHere(c);
   let fine = fullFine(c);
 
   // A shielded compartment that holds everything keeps it: nobody looked inside.
@@ -182,12 +201,18 @@ export function settle(c: Commander, caught = false): Settlement {
   }
   if (confiscated.length && status === 'clean') fine = FINES.offender; // caught at inspection
   // Handing yourself in is treated more leniently, and to your means; being caught isn't.
-  fine = caught ? Math.round(fine * 1.5) : affordableFine(c, fine);
+  const full = caught ? Math.round(fine * 1.5) : fine;
+  fine = caught ? full : affordableFine(c, fine);
 
   const { paid, owed, impounded } = charge(c, fine);
   clearRecord(c);
   c.warrant = false;
-  return { fine, paid, confiscated, impounded, owed };
+  // It goes on file: the crime was already there, and now so is what you paid for it.
+  if (status !== 'clean' || fine > 0 || confiscated.length) {
+    const made = status === 'clean' ? 'offender' : status;
+    c.rapSheet = [...(c.rapSheet ?? []), { t: now, galaxy: c.location.galaxy, system: c.location.system, what: SETTLED[how], made, settled: { fine, paid, owed } }].slice(-RAP_SHEET);
+  }
+  return { fine, full, paid, confiscated, impounded, owed, was: status, warrant, charges };
 }
 
 /** Take what you can pay; if it isn't enough, your equipment is impounded here until you pay the rest. */

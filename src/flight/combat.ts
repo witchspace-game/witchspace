@@ -264,7 +264,8 @@ export function updateCombat(dt: number, input: { fire: boolean } | null) {
       player,
       playerPresent: alive,
       // Wanted here and known, or a dark ship that defied them.
-      playerWanted: (isFugitive() && identified()) || flight.defiedPolice,
+      // Wanted here and known, or a dark ship that defied them; not while you hold still to be taken in.
+      playerWanted: flight.surrenderTimer === null && ((isFugitive() && identified()) || flight.defiedPolice),
       npcs,
       inSafeZone: (at: THREE.Vector3) => cmdr().difficulty === 'classic' && inSafeZone(at),
       canSee: (npc: NpcShip) => playerVisibleAt(npc.obj.position.distanceTo(player.obj.position)),
@@ -272,7 +273,7 @@ export function updateCombat(dt: number, input: { fire: boolean } | null) {
     };
     const hunting = (n: NpcShip) => n.target === player && (n.mode === 'attack' || n.mode === 'breakoff');
     const before = new Map(npcs.map((n) => [n, n.mode === 'search' ? 'search' : hunting(n) ? 'hunt' : '']));
-    for (const npc of npcs) if (!fleeing.has(npc)) think(npc, world); // a Falcon breaking off is past arguing with
+    for (const npc of npcs) if (!fleeing.has(npc) && npc !== flight.surrenderEscort) think(npc, world); // a Falcon breaking off is past arguing with; your escort has her orders
     // Tell the player: into the clutter, and when the hunt changes (lost, or given up).
     const nowIn = alive && exploring() && inClutter(player.obj.position);
     const lost = alive && npcs.some((n) => before.get(n) === 'hunt' && n.mode === 'search');

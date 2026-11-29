@@ -45,14 +45,18 @@ export async function openRapSheet(c: Commander) {
                 (o, n) => `<li>
           <span class="rap-when">${when(o.t)} · ${escapeHtml(systemAt(o.galaxy, o.system).name)}</span>
           <b>${escapeHtml(o.what)}</b>
-          <span class="rap-made ${o.made}">${STATUS[o.made]}${o.warrant ? ' · Marshals warrant' : ''}</span>
+          ${
+            o.settled
+              ? `<span class="rap-made settled">${o.settled.fine ? `Fined ${o.settled.fine.toLocaleString()} Cr` : 'No fine'}${o.settled.owed ? ` · ${o.settled.owed.toLocaleString()} Cr unpaid, equipment impounded` : ''} · record cleared</span>`
+              : `<span class="rap-made ${o.made}">${STATUS[o.made]}${o.warrant ? ' · Marshals warrant' : ''}</span>`
+          }
           ${o.moment && onDevice.has(o.moment) ? `<button type="button" data-watch="${n}">Watch</button>` : ''}
         </li>`,
               )
               .join('')}</ul>`
           : '<p class="rap-note">Nothing on file.</p>'
       }
-      <p class="rap-note">Your last ${RAP_SHEET} offences are kept. A clip stays while it's in your flight log.</p>
+      <p class="rap-note">Your last ${RAP_SHEET} entries are kept. A clip stays while it's in your flight log.</p>
       <button type="button" class="moment-more-close">Close</button>
     </div>`;
   document.body.append(el);

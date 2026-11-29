@@ -74,6 +74,37 @@ describe('the law', () => {
     expect(fineDue(c)).toBe(0);
   });
 
+  it('a settlement goes on file with what it cost, and names what you answered for', () => {
+    const c = newCommander('modern');
+    c.credits = 5000;
+    recordCrime(c, 'fugitive', true, 'Destroying a trader');
+    const s = settle(c, false, 'surrendered', 1234);
+    expect(s.was).toBe('fugitive');
+    expect(s.warrant).toBe(true);
+    expect(s.full).toBe(FINES.fugitive + FINES.warrant);
+    expect(s.charges.map((o) => o.what)).toEqual(['Destroying a trader']);
+    const filed = c.rapSheet!.at(-1)!;
+    expect(filed.what).toBe('Surrendered to the police');
+    expect(filed.settled).toEqual({ fine: 1500, paid: 1500, owed: 0 });
+    expect(filed.t).toBe(1234);
+    // What's already answered isn't charged again.
+    recordCrime(c, 'offender', false, 'Firing on a trader');
+    expect(settle(c).charges.map((o) => o.what)).toEqual(['Firing on a trader']);
+    // Nothing to answer, nothing filed.
+    const before = c.rapSheet!.length;
+    settle(c);
+    expect(c.rapSheet!.length).toBe(before);
+  });
+
+  it('the fine before it was cut to your means is kept, for the charge sheet', () => {
+    const c = newCommander('modern');
+    c.credits = 300;
+    recordCrime(c, 'fugitive', true);
+    const s = settle(c);
+    expect(s.full).toBe(FINES.fugitive + FINES.warrant);
+    expect(s.fine).toBe((300 - STAKE) / 2);
+  });
+
   it('fines are cut to your means, and never take your stake', () => {
     const c = newCommander('modern');
     c.credits = 300;
