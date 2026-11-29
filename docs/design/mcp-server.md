@@ -226,5 +226,4 @@ Mark tried the ship editor and the connector as a newcomer would. His verdict: t
 - **The front door:** a page that says "describe your ship", walks you through connecting in three steps (add the connector, sign in and say yes, describe her), and says plainly what happens next: the assistant builds her, checks her, shows her, you steer in words, and "submit it" hands her in for review. The point-by-point editor becomes the second door, for people who want to draw.
 - **Connected assistants you can tell apart:** each assistant registers itself afresh, so two lines both called "Claude" looked like a fault. `GET /me/connections` now gives `since` (when it registered) and `used` (when it last did anything as you, noted at most hourly).
 - **The editor's 3D view:** the game's glow on a small square hides a hull of many panels. Clean lines by default, with an "As in the game" switch; the game's own look is unchanged.
-- **Big ships:** the blueprints should zoom to fit a hull too large for the docking slot (the Anaconda draft, 170 m, runs off two of them).
 - **Not decided:** a ship turning on the site as the assistant builds her.

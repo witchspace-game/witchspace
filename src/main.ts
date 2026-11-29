@@ -72,6 +72,8 @@ import { setCausedEvents } from './economy/events';
 import { inspectionChance } from './economy/legality';
 import { escapeHtml } from './ui/escape';
 import { playTunnel } from './ui/tunnel';
+import { openChargeSheet } from './ui/chargeSheet';
+import { openRapSheet } from './ui/rapSheet';
 import { closeDrawer, initTouch, onTap } from './ui/touch';
 import { BEACON_CALLS } from './game/radio';
 import { acceptLatest, clearRadio, initRadio, toggleRadio, wakeRadio } from './ui/radio';
@@ -115,7 +117,7 @@ import { syncClock } from './net/clock';
 import { perfTest } from './render/ratioTest';
 initMoments({ setState, showTitle, enterDocked, setFlightLog, planetColour, handleKey });
 initFlying({ dock, recordTrack, die });
-initBeacon({ setState, enterDocked, setAutopilot, settlementMessage });
+initBeacon({ setState, enterDocked, setAutopilot });
 initCombat({ viewDirection, hitFeedback, breakSurrender, trackBeam, die });
 initLaw({ setAutopilot, noteCardMoment, trackBoom, keepCombat, die: () => die() });
 initExplore({ planetColour, dark: () => dark(), noteCardMoment, keepMoment });
@@ -772,7 +774,7 @@ async function dock() {
   const weighed = !smuggling && checksClearance(sys) && weighsShips(sys) && hidingSomething(c, sys) && Math.random() < WEIGHBRIDGE_CHANCE;
   if (weighed) delete c.compartment;
   const due = checksClearance(sys) && (legalStatus(c) === 'offender' || inspected || weighed);
-  const settlement = due ? settle(c) : null;
+  const settlement = due ? settle(c, false, 'arrival') : null;
   const specialsDue = (c.contracts ?? []).filter((a) => a.special && a.to.system === sys.index && a.to.galaxy === sys.galaxy && a.jumpsLeft >= 0).map((a) => a.company);
   const held = [...exploreOf(c).data];
   const seen = messageIds();
@@ -789,7 +791,8 @@ async function dock() {
   enterDocked();
   radioMessages(seen); // heard on the radio too, for the log when you launch
   markInbox(c);
-  if (settlement) flash(settlementMessage(settlement, weighed ? 'Weighbridge: heavier than your papers · hidden compartment opened' : inspected ? 'Hold inspected' : 'Fined on arrival'), 6);
+  // What it cost stays on the screen until it's put away (Mark, 29 November 2026).
+  if (settlement) openChargeSheet(settlement, weighed ? 'Weighbridge: heavier than your papers, hidden compartment opened' : inspected ? 'Hold inspected' : 'Fined on arrival', sys.name, () => void openRapSheet(c));
   else if (delivered.length || collected.length) flash([...delivered, ...specialsDue.map(thanksFrom), ...collected].join(' · '), 6);
   else if (gone.length) flash(gone.join(' · '), 5);
   else if (news.length) flash(`New message from ${COMPANIES[news[0].company].name}: ${news[0].subject}`, 5);

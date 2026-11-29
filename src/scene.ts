@@ -115,6 +115,8 @@ export const flight = {
   seeker: null as { on: SeekTarget | null; progress: number; beep: number } | null,
   /** Holding still for the police: seconds so far. */
   surrenderTimer: null as number | null,
+  /** The police Viper coming out to take you in, while you hold still for her (flight/beacon.ts). */
+  surrenderEscort: null as NpcShip | null,
   /** 0..100+, over 100 the hull starts to burn. */
   cabinTemp: 0,
   /** Seconds in the system, for the pirates after a lost case. */
