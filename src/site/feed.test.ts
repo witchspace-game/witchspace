@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galaxy } from '../galaxy/generate';
 import { poisOf } from '../game/explore';
-import { chartedWhat, clipTitle, commanderLines, EMPTY, featuredClip, flyingLine, parseFeed, spottedTitle, type Charted, type Spotted } from './feed';
+import { chartedWhat, clipTitle, commanderLines, EMPTY, featuredClip, flyingLine, parseFeed, destroyedTitle, promotionTitle, spottedTitle, type Charted, type Destroyed, type PromotionEvent, type Spotted } from './feed';
 
 const t = 1_793_045_139_740;
 
@@ -52,6 +52,23 @@ describe('a sighting of the Falcon', () => {
     expect(line('robbed')).toBe(`The Falcon beat CMDR JAMESON at ${at} and took her price`);
     expect(line('drove-off')).toBe(`CMDR JAMESON drove off the Falcon at ${at}`);
     expect(line('befriended')).toBe(`The Falcon, spotted at ${at} by CMDR JAMESON`);
+  });
+});
+
+describe('kills and promotions', () => {
+  it('names both commanders and the system, and keeps only the ratings worth telling', () => {
+    const lines = commanderLines(parseFeed({
+      events: [
+        { kind: 'kill', t, callsign: 'JAMESON', victim: 'MOXON', galaxy: 0, system: 7, cause: 'missile' },
+        { kind: 'kill', t, callsign: 'JAMESON', galaxy: 0, system: 7, cause: 'laser' },
+        { kind: 'promotion', t: t - 1, callsign: 'JAMESON', rating: 'Deadly' },
+        { kind: 'promotion', t: t - 2, callsign: 'JAMESON', rating: 'Harmless' },
+      ],
+    }));
+    expect(lines.map((l) => l.kind)).toEqual(['destroyed', 'promotion']);
+    expect(destroyedTitle(lines[0] as Destroyed)).toBe('CMDR JAMESON destroyed CMDR MOXON at Lave');
+    expect((lines[0] as Destroyed).cause).toBe('missile');
+    expect(promotionTitle(lines[1] as PromotionEvent)).toBe('CMDR JAMESON is now rated Deadly');
   });
 });
 

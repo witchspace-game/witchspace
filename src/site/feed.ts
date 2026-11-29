@@ -36,8 +36,26 @@ export interface SightingEvent {
   galaxy: number;
   system: number;
 }
+/** One commander destroyed another in shared space: the room's word, both named (Mark). */
+export interface KillEvent {
+  kind: 'kill';
+  t: number;
+  callsign: string;
+  victim: string;
+  galaxy: number;
+  system: number;
+  cause: 'laser' | 'missile';
+}
+/** The combat ratings the feed carries: the ones worth telling. */
+export const FEED_RATINGS = ['Competent', 'Dangerous', 'Deadly', 'Elite'] as const;
+export interface PromotionEvent {
+  kind: 'promotion';
+  t: number;
+  callsign: string;
+  rating: (typeof FEED_RATINGS)[number];
+}
 export interface Feed {
-  events: (FirstEvent | ClipEvent | SightingEvent)[];
+  events: (FirstEvent | ClipEvent | SightingEvent | KillEvent | PromotionEvent)[];
   flying: { now: number; today: number };
 }
 
@@ -75,6 +93,18 @@ export function parseFeed(raw: unknown): Feed {
       // An outcome this page doesn't know yet reads as a plain sighting.
       const outcome = OUTCOMES.find((o) => o === e.outcome);
       events.push({ kind: 'sighting', t, who: 'falcon', callsign, galaxy: g, system: s, ...(outcome ? { outcome } : {}) });
+    } else if (e.kind === 'kill') {
+      const g = num(e.galaxy) ?? -1;
+      const s = num(e.system) ?? -1;
+      const callsign = str(e.callsign);
+      const victim = str(e.victim);
+      if (!inGalaxy(g, s) || !callsign || !victim) continue;
+      events.push({ kind: 'kill', t, callsign, victim, galaxy: g, system: s, cause: e.cause === 'missile' ? 'missile' : 'laser' });
+    } else if (e.kind === 'promotion') {
+      const callsign = str(e.callsign);
+      const rating = FEED_RATINGS.find((r) => r === e.rating);
+      if (!callsign || !rating) continue;
+      events.push({ kind: 'promotion', t, callsign, rating });
     }
   }
   events.sort((a, b) => b.t - a.t);
@@ -98,7 +128,21 @@ export interface Spotted {
   callsign: string;
   where: StarSystem;
 }
-export type CommanderLine = Charted | ClipEvent | Spotted;
+/** A kill, with its system. */
+export interface Destroyed {
+  kind: 'destroyed';
+  t: number;
+  callsign: string;
+  victim: string;
+  where: StarSystem;
+  cause: 'laser' | 'missile';
+}
+export type CommanderLine = Charted | ClipEvent | Spotted | Destroyed | PromotionEvent;
+
+/** "CMDR JAMESON destroyed CMDR MOXON at Lave". */
+export const destroyedTitle = (c: Destroyed) => `CMDR ${c.callsign} destroyed CMDR ${c.victim} at ${c.where.name}`;
+/** "CMDR JAMESON is now rated Deadly". */
+export const promotionTitle = (c: PromotionEvent) => `CMDR ${c.callsign} is now rated ${c.rating}`;
 
 /** "The Falcon, spotted at Riedquat by CMDR JAMESON", or how the meeting ended. */
 export function spottedTitle(c: Spotted): string {
@@ -120,6 +164,14 @@ export function commanderLines(feed: Feed): CommanderLine[] {
   for (const e of feed.events) {
     if (e.kind === 'clip') {
       out.push(e);
+      continue;
+    }
+    if (e.kind === 'promotion') {
+      out.push(e);
+      continue;
+    }
+    if (e.kind === 'kill') {
+      out.push({ kind: 'destroyed', t: e.t, callsign: e.callsign, victim: e.victim, where: galaxy(e.galaxy)[e.system], cause: e.cause });
       continue;
     }
     if (e.kind === 'sighting') {
