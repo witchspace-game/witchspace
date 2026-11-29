@@ -7,7 +7,7 @@ import { ShipVoice, tailWarning } from '../audio/spatial';
 import { shipById } from '../content/ships';
 import type { ShipDef } from '../content/types';
 import { isWorking } from '../game/commander';
-import { carriesContraband, hasLaw, illegalEquipment, recordCrime, scansCargo } from '../game/law';
+import { hasLaw, illegalEquipment, recordCrime, scanFinds, scansCargo } from '../game/law';
 import { controlScheme, isMouseCaptured } from '../game/input';
 import { allies, NpcShip } from '../game/npc';
 import { think } from '../game/ai';
@@ -27,7 +27,7 @@ import { escortOf, fleeing, legs, ride, updateTraffic } from './traffic';
 import { laserSound, remoteVoices, shotSound, VOICE_RANGE, voiceOf } from './sounds';
 import { EVADE_LASERS, evading, wispShot } from './wisp';
 import { maybeFireNpcMissile, updateMissiles } from './missiles';
-import { Drifter, drifters } from './adrift';
+import { Drifter, drifters, freshlyScooped } from './adrift';
 import { DISTRESS_SHIELDING, distressCall, pirateOpenedFire, radio } from './comms';
 import { HIDDEN_BEYOND, HIDDEN_BEYOND_DARK, coverTargets, exploring, inClutter, playerVisibleAt } from './explore';
 import { MAX_POLICE, SCAN_RANGE, SCAN_TIME, becomeFugitive, dockingBanned, refuseDocking, becomeOffender, damagePlayer, dark, destroyNpc, identified, inSafeZone, isFugitive, pirateFired, playerHitNpc, playerRammedNpc, spawnViper, PATROLS_BY_GOVERNMENT } from './law';
@@ -395,14 +395,24 @@ export function updateCombat(dt: number, input: { fire: boolean } | null) {
   }
 
   // Police in lawful-ish systems scan ships that loiter near them.
-  if (alive && !flight.scanned && scansCargo(currentSystem())) {
+  if (alive && !flight.scanned && flight.elapsed >= flight.scanAgainAt && scansCargo(currentSystem())) {
     const scanner = ofRole('police').find((p) => !p.hostile && p.obj.position.distanceTo(player.obj.position) < SCAN_RANGE);
     flight.scanProgress = scanner ? flight.scanProgress + dt : Math.max(0, flight.scanProgress - dt);
     if (flight.scanProgress >= SCAN_TIME) {
-      flight.scanned = true;
-      if (illegalEquipment(cmdr()).length) becomeOffender('Scanned by police · distress jammer found · you are an OFFENDER');
-      else if (carriesContraband(cmdr())) becomeOffender('Scanned by police · contraband found · you are an OFFENDER');
-      else radio('police', `${currentSystem().name} police`, 'Scanned · clean', { flash: 1.5, line: 'Scanned by police · clean' });
+      const fresh = freshlyScooped();
+      const found = scanFinds(cmdr(), currentSystem(), fresh.goods);
+      if (found === 'grace') {
+        // Just scooped: time to jettison it, and then they look again (Mark, 29 November 2026).
+        flight.scanProgress = 0;
+        flight.scanAgainAt = flight.elapsed + fresh.left;
+        const secs = Math.max(5, Math.round(fresh.left / 5) * 5);
+        radio('police', `${currentSystem().name} police`, `Contraband aboard, fresh from a wreck. Jettison it, Commander: we scan again in ${secs} seconds.`, { flash: 5, urgent: true, line: `Scanned by police · contraband just scooped · jettison it (8) within ${secs} s` });
+      } else {
+        flight.scanned = true;
+        if (illegalEquipment(cmdr()).length) becomeOffender('Scanned by police · distress jammer found · you are an OFFENDER');
+        else if (found === 'contraband') becomeOffender('Scanned by police · contraband found · you are an OFFENDER');
+        else radio('police', `${currentSystem().name} police`, 'Scanned · clean', { flash: 1.5, line: 'Scanned by police · clean' });
+      }
     }
   }
 

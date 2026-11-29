@@ -517,6 +517,20 @@ const FALCON_REFUSED = [
 const answerBy = new Map<NpcShip, number>();
 const pick = (lines: readonly string[]) => lines[Math.floor(Math.random() * lines.length)];
 
+/**
+ * She circles where you are, starting from her own side of the circle and well clear of you: flying to a point on the far
+ * side took her straight past your canopy, 130 m off (Mark's session, 29 November 2026). Close enough for a photograph.
+ */
+const FALCON_CIRCLE = 1500; // metres
+function circleYou(npc: NpcShip) {
+  const p = npc.patrol;
+  const from = npc.obj.position.clone().sub(player.obj.position);
+  p.centre.copy(player.obj.position);
+  p.radius = FALCON_CIRCLE;
+  p.height = THREE.MathUtils.clamp(from.y, -600, 600);
+  p.angle = Math.atan2(from.z, from.x);
+}
+
 /** She goes, without a shot: a few seconds running clear, then her jump. */
 function falconLeaves(npc: NpcShip, after: number, mode: 'flee' | 'patrol' = 'flee') {
   answerBy.delete(npc);
@@ -530,12 +544,12 @@ function falconReads(npc: NpcShip) {
   if (!worthHerWhile(cmdr())) {
     main.radio('pirate', 'Falcon', pick(FALCON_PASSES), { colour: FALCON_COLOUR, flash: 4, urgent: true });
     // She makes a turn about you before she goes, close enough for a photograph.
-    npc.patrol.centre.copy(player.obj.position);
+    circleYou(npc);
     return falconLeaves(npc, FALCON_LINGERS, 'patrol');
   }
   // She holds off, circling where you were, while you answer.
   npc.destination = null;
-  npc.patrol.centre.copy(player.obj.position);
+  circleYou(npc);
   answerBy.set(npc, flight.elapsed + FALCON_ANSWER);
   const until = Date.now() + FALCON_ANSWER * 1000;
   const live = () => npcs.includes(npc) && npc.waits && answerBy.has(npc);

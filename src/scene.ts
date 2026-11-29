@@ -155,6 +155,8 @@ export const flight = {
   /** The police have scanned your cargo (once per visit to a system), and how far a scan has got. */
   scanned: false,
   scanProgress: 0,
+  /** The police hold their next scan until then: time to jettison what you've just scooped (flight.elapsed). */
+  scanAgainAt: 0,
   /** A crime seen but not pinned on you. Forgotten when you leave the system. */
   unpinned: null as { status: 'offender' | 'fugitive'; serious: boolean; at: number; what: string } | null,
   /** When you last fired first on a ship that wasn't attacking you (ms): a loss soon after is your fault, and no insurer covers it (game/terms.ts). */

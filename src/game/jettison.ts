@@ -36,10 +36,11 @@ export function jettisonable(c: Commander, system: StarSystem): Jettisonable[] {
     .map(({ id, qty }) => ({ id, qty, label: `${commodityById(id)?.name ?? id} ${amount(id, qty)}${contraband.has(id) ? ' · illegal here' : stolen.has(id) ? ' · stolen' : ''}` }));
 }
 
-/** Put a good out of the cargo bay: stolen units first. Returns what went, or null if none of it is yours to jettison. */
-export function jettison(c: Commander, id: string, system: StarSystem): { stolen: number; clean: number; text: string } | null {
-  const item = jettisonable(c, system).find((j) => j.id === id);
-  if (!item) return null;
+/** Put a good out of the cargo bay (all of it that's yours, or `atMost` units): stolen units first. Returns what went, or null if none of it is yours to jettison. */
+export function jettison(c: Commander, id: string, system: StarSystem, atMost = Infinity): { stolen: number; clean: number; text: string } | null {
+  const found = jettisonable(c, system).find((j) => j.id === id);
+  if (!found || atMost <= 0) return null;
+  const item = { ...found, qty: Math.min(found.qty, atMost) };
   const stolen = Math.min(item.qty, stolenQty(c, id));
   c.cargo[id] -= item.qty;
   if (c.cargo[id] <= 0) delete c.cargo[id];

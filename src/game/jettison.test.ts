@@ -44,3 +44,28 @@ describe('jettison', () => {
     expect(jettison(c, 'computers', lawful)).toBeNull();
   });
 });
+
+describe('a police scan just after scooping', () => {
+  it('gives you time to be rid of what you have only just scooped', async () => {
+    const { scanFinds } = await import('./law');
+    const c = cmdr({ food: 5, narcotics: 1 });
+    expect(scanFinds(c, lawful, { narcotics: 1 })).toBe('grace');
+    // Once the grace has run out, nothing is fresh any more.
+    expect(scanFinds(c, lawful, {})).toBe('contraband');
+    jettison(c, 'narcotics', lawful);
+    expect(scanFinds(c, lawful, { narcotics: 1 })).toBe('clean');
+  });
+
+  it('is no cover for what you were already carrying', async () => {
+    const { scanFinds } = await import('./law');
+    expect(scanFinds(cmdr({ narcotics: 6 }), lawful, { narcotics: 1 })).toBe('contraband');
+    expect(scanFinds(cmdr({ narcotics: 1, firearms: 2 }), lawful, { narcotics: 1 })).toBe('contraband');
+  });
+
+  it('covers stolen goods scooped from a wreck too', async () => {
+    const { scanFinds } = await import('./law');
+    const c = cmdr({ computers: 2 });
+    markStolen(c, 'computers', 2);
+    expect(scanFinds(c, lawful, { computers: 2 })).toBe('grace');
+  });
+});

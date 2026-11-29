@@ -133,6 +133,7 @@ Mark: *"There should be some advantages to becoming a contractor, and therefore 
 - **A good record buys one mistake:** ten deliveries since your last failure halve what the next one costs in standing.
 - **Still to come:** cargo handed to pirates or jettisoned (contract cargo can't be yet), and the fence.
 - **Jettison (Mark, 29 November 2026):** "you get 1 t of narcotics or firearms and the next minute you're an offender. How can a player jettison cargo they don't want?" Built: 8, or Jettison in the drawer. The cargo bay asks what should go, with what the law objects to here first, and puts it out astern as canisters, a dozen at most at a time. Only your own goods: company cargo stays aboard. No crime in itself (`src/game/jettison.ts`, `src/flight/jettison.ts`).
+- **A grace period for what you've just scooped (Mark, 29 November 2026).** A police scan that finds only contraband or stolen goods scooped in the last two minutes doesn't book you: "Contraband aboard, fresh from a wreck. Jettison it, Commander: we scan again in 120 seconds." While that warning runs, one press of Jettison puts out exactly what was scooped, with no card. They scan again when the time is up. It is no cover for anything you were already carrying, or for illegal equipment, and it applies to scans in flight only: dock with it and the station's inspection is as before (`scanFinds` in `src/game/law.ts`).
 
 ## 2b. Files, messages and special assignments
 

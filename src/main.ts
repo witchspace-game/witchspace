@@ -575,6 +575,7 @@ function buildSystemScene(sys: StarSystem) {
   startEncounters();
   flight.scanned = false;
   flight.scanProgress = 0;
+  flight.scanAgainAt = 0;
   flight.unpinned = flight.hail = null;
   flight.hullChecked = flight.defiedPolice = false;
   buildExploreScene(sys);
