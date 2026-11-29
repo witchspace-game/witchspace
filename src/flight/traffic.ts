@@ -15,6 +15,7 @@ import { PlayerShip } from '../game/playerShip';
 import { SLOT } from '../game/station';
 import { addStanding } from '../game/contracts';
 import { ownGoods, worthHerWhile } from '../game/falcon';
+import { reportSighting } from '../net/sightings';
 import { COMPANIES, pickCompany, type CompanyId } from '../game/companies';
 import { applyCompanyBand } from '../render/livery';
 import { HOLD, laneDirection, packHolds, voyages, type Voyage } from '../game/traffic';
@@ -723,7 +724,10 @@ export function updateIdentities() {
         music.play('falcon', !isRetro()); // the Witches' Sabbath
       }
       flash(npc.def.id === 'falcon' ? 'Hull read · FALCON · the one the haulers warn you about' : `Hull read · ${npc.def.name}`, 3.5);
-      if (npc.def.id === 'falcon') falconReads(npc);
+      if (npc.def.id === 'falcon') {
+        reportSighting('falcon', currentSystem().galaxy, currentSystem().index); // news, if you're signed in (net/sightings.ts)
+        falconReads(npc);
+      }
     }
   }
 }

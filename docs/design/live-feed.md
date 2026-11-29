@@ -43,7 +43,7 @@ GET https://space.witchspace.org.uk/feed        public, no sign-in, cached 60 s
 }
 ```
 
-`events` is newest first, firsts and clips together, at most 40 (up to 20 of each).
+`events` is newest first, firsts and clips together, at most 40 (up to 20 of each), with up to 5 sightings (below).
 
 ### Firsts
 
@@ -91,6 +91,21 @@ On the home page: a *Shipyard* line, "Dark Edition 001 left Zorgon Petterson's y
 ### Named ships *(Mark, 12 November 2026; proposed)*
 
 Registered ships whose owners ticked *"Let the galaxy talk about her"* can be named in the feed and the station news by her name rather than her commander's: *"The Brass Neck made the first survey of Xeesle."*, *"The Last Orders left the yard at Lave in Zaonce Neon."* Unticked, she's *"a Cobra"*. See [shared-space.md, her name](shared-space.md#step-4a-registering-your-ship-mark-9-november-2026).
+
+### Sightings *(Mark, 29 November 2026)*
+
+Mark met the Falcon and found the home page silent: "Surely it should be 'Falcon spotted' in whatever system it was, no?" And, offered a clock-set circuit with a "last seen" line: "real sightings like I just had makes more sense."
+
+```
+{ "kind": "sighting", "t": 1795936596543, "who": "falcon", "callsign": "JAMESON", "galaxy": 0, "system": 46 }
+```
+
+- **What it is:** a commander really met a Legend. The game reports it at the hull read ("Hull read · FALCON"), whether or not it came to a fight (`src/net/sightings.ts`, `POST /me/sightings {who, galaxy, system}`).
+- **Who:** signed-in commanders with a callsign only. Signed out, the game sends nothing, so there is nothing anonymous to fake.
+- **How many:** one a commander an hour; the feed carries the five newest inside its 48 hours. Rows are deleted after 72 hours, and with the account.
+- **`who`** is `falcon` for now; other Legends would be new values. `galaxy` and `system` are numbers, as for a first: the page names the system.
+- **Suggested line for the home page:** "The Falcon, spotted at Riedquat by CMDR JAMESON · 2 hours ago". Callsign only, never a transponder number.
+- **It can be faked** by someone who writes their own request, as a first can. It is tied to an account, limited to one an hour, and an admin wipe of a cheat's firsts takes their sightings too.
 
 ### Privacy
 

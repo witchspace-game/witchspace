@@ -19,7 +19,8 @@ import { costOf, dayOf, JOIN_SHARE, MAX_REPORT_SECONDS, refusal, SPACE_BUDGET, s
 import { judgeCallsign, NAMES, nameKey, nameRule, type CallsignLookups } from './names';
 import { allowance, isRealClaim, MAX_CLAIMS } from './firsts';
 import { isResult, RECORD_WINDOW, RESULT_GAP, summarise, type How } from './renowned';
-import { FEED_EACH, FLYING_NOW, type FirstEvent, type Flying } from './feed';
+import { FEED_EACH, FLYING_NOW, type FirstEvent, type Flying, type SightingEvent } from './feed';
+import { FEED_SIGHTINGS, isRealSighting, SIGHTING_EVERY, SIGHTING_KEPT, type Sighted } from './sightings';
 import { deviceKind } from './device';
 import { isHuman, json, networkOf, randomToken, sha256 } from './http';
 import { assignmentId, assignmentWaiting, CONTACT, CONTACT_COMPANIES, type CompanyId } from './contact';
@@ -179,6 +180,8 @@ export class Accounts extends DurableObject<AccountsEnv> {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS firsts (
       galaxy INTEGER NOT NULL, system INTEGER NOT NULL, body TEXT NOT NULL, account TEXT NOT NULL, at INTEGER NOT NULL,
       PRIMARY KEY (galaxy, system, body))`);
+    // Sightings of a Legend (sightings.ts): a commander really met the Falcon, for the live feed.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sightings (account TEXT NOT NULL, who TEXT NOT NULL, galaxy INTEGER NOT NULL, system INTEGER NOT NULL, at INTEGER NOT NULL)');
     // Renowned pirates (renowned.ts): how commanders' meetings with each went, for everyone's story.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS renowned (galaxy INTEGER NOT NULL, system INTEGER NOT NULL, account TEXT NOT NULL, how TEXT NOT NULL, at INTEGER NOT NULL)`);
     // Submissions (submissions.ts): ships and modules handed in, private to their author and the maintainers.
@@ -289,6 +292,7 @@ export class Accounts extends DurableObject<AccountsEnv> {
     if (m === 'GET' && path === '/me/contact') return this.getContact(account, url);
     if (m === 'PUT' && path === '/me/contact') return this.putContact(request, account);
     if (m === 'POST' && path === '/me/firsts') return this.claimFirsts(request, account);
+    if (m === 'POST' && path === '/me/sightings') return this.reportSighting(request, account);
     if (m === 'POST' && path === '/me/renowned') return this.renownedResult(request, account);
     if (m === 'GET' && path === '/me/connections') return this.connections(account);
     if (m === 'POST' && path === '/me/voucher') return this.redeemVoucher(request, account);
@@ -369,7 +373,11 @@ export class Accounts extends DurableObject<AccountsEnv> {
   }
 
   /** For the live feed (feed.ts): firsts since `since` by commanders with a callsign, and how many are flying. Public totals only. */
-  feed(since: number): { firsts: FirstEvent[]; flying: Flying } {
+  feed(since: number): { firsts: FirstEvent[]; flying: Flying; sightings: SightingEvent[] } {
+    const sightings = this.sql
+      .exec('SELECT g.at, g.who, g.galaxy, g.system, a.callsign FROM sightings g JOIN accounts a ON a.id = g.account WHERE g.at > ? AND a.callsign IS NOT NULL ORDER BY g.at DESC LIMIT ?', since, FEED_SIGHTINGS)
+      .toArray()
+      .map((r): SightingEvent => ({ kind: 'sighting', t: r.at as number, who: r.who as Sighted, callsign: r.callsign as string, galaxy: r.galaxy as number, system: r.system as number }));
     const firsts = this.sql
       .exec('SELECT f.at, f.galaxy, f.system, f.body, a.callsign FROM firsts f JOIN accounts a ON a.id = f.account WHERE f.at > ? AND a.callsign IS NOT NULL ORDER BY f.at DESC LIMIT ?', since, FEED_EACH)
       .toArray()
@@ -377,7 +385,20 @@ export class Accounts extends DurableObject<AccountsEnv> {
     const now = this.sql.exec('SELECT COUNT(*) AS n FROM saves WHERE updated > ?', Date.now() - FLYING_NOW).one().n as number;
     const day = new Date().toISOString().slice(0, 10);
     const today = (this.sql.exec("SELECT n FROM stats WHERE day = ? AND key = 'devices'", day).toArray()[0]?.n as number | undefined) ?? 0;
-    return { firsts, flying: { now, today } };
+    return { firsts, flying: { now, today }, sightings };
+  }
+
+  /** POST /me/sightings {who, galaxy, system}: you have just met a Legend. One an hour a commander; returns whether it was kept. */
+  private async reportSighting(request: Request, account: Account): Promise<Response> {
+    if (!account.callsign) return json({ error: 'Choose a callsign first' }, 409);
+    const body = await request.json().catch(() => null);
+    if (!isRealSighting(body)) return json({ error: 'Not a sighting' }, 400);
+    const now = Date.now();
+    this.sql.exec('DELETE FROM sightings WHERE at < ?', now - SIGHTING_KEPT);
+    const recent = this.sql.exec('SELECT COUNT(*) AS n FROM sightings WHERE account = ? AND at > ?', account.id, now - SIGHTING_EVERY).one().n as number;
+    if (recent > 0) return json({ kept: false });
+    this.sql.exec('INSERT INTO sightings (account, who, galaxy, system, at) VALUES (?, ?, ?, ?, ?)', account.id, body.who, body.galaxy, body.system, now);
+    return json({ kept: true });
   }
 
   /** POST /me/firsts {claims: [{galaxy, system, body}]}: data you just brought home. Returns the ones that are yours. */
@@ -1087,6 +1108,7 @@ export class Accounts extends DurableObject<AccountsEnv> {
       if (!who) return json({ error: 'No commander with that callsign' }, 404);
       const wiped = this.sql.exec('DELETE FROM firsts WHERE account = ?', who.id).rowsWritten;
       this.sql.exec('DELETE FROM renowned WHERE account = ?', who.id); // a cheat's pirate tales go with their firsts
+      this.sql.exec('DELETE FROM sightings WHERE account = ?', who.id);
       return json({ wiped, callsign: who.callsign });
     }
     // Why a ship's log didn't arrive: each thing it needs, for one commander. No addresses or keys, just yes or no.
@@ -1864,7 +1886,7 @@ export class Accounts extends DurableObject<AccountsEnv> {
         account.id, account.email, emailKey(account.email), account.callsign, account.callsign ? nameKey(account.callsign) : null, clipsLeft ? 1 : 0, pack(tables), Date.now(),
       );
     }
-    for (const table of [...ARCHIVED, 'sessions', 'contact', 'devices', 'oauth_codes', 'oauth_tokens']) this.sql.exec(`DELETE FROM ${table} WHERE account = ?`, account.id);
+    for (const table of [...ARCHIVED, 'sessions', 'contact', 'devices', 'oauth_codes', 'oauth_tokens', 'sightings']) this.sql.exec(`DELETE FROM ${table} WHERE account = ?`, account.id);
     this.sql.exec('DELETE FROM links WHERE email = ?', account.email);
     this.sql.exec('DELETE FROM codes WHERE email = ?', account.email);
     this.sql.exec('DELETE FROM accounts WHERE id = ?', account.id);

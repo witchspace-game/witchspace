@@ -204,7 +204,7 @@ async function feedRoute(request: Request, env: Env, ctx: ExecutionContext): Pro
   if (!res) {
     const since = Date.now() - FEED_WINDOW;
     const [accounts, clips] = await Promise.all([accountsOf(env).feed(since), clipsOf(env).latest(since)]);
-    res = new Response(JSON.stringify(buildFeed(accounts.firsts, clips, accounts.flying)), {
+    res = new Response(JSON.stringify(buildFeed(accounts.firsts, clips, accounts.flying, accounts.sightings)), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${FEED_MAX_AGE}` },
     });
     ctx.waitUntil(caches.default.put(key, res.clone()));
