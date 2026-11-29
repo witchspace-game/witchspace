@@ -36,6 +36,7 @@ const SHARED: KeyUse[] = [
   { code: 'KeyY', label: 'Galaxy', group: 'travel', token: 'Y' },
   { code: 'KeyO', label: 'Fight', group: 'fight', token: 'O' },
   { code: 'Digit9', label: 'Survey', group: 'travel', token: '9' },
+  { code: 'Digit8', label: 'Jettison', group: 'travel', token: '8' },
   { code: 'KeyT', label: 'Arm', group: 'fight', token: 'T' },
   { code: 'KeyB', label: 'Bomb', group: 'fight', token: 'B' },
   { code: 'KeyZ', label: 'ECM', group: 'fight', token: 'Z' },

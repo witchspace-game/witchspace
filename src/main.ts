@@ -101,6 +101,7 @@ import { carrier, clearMarshalTimer, disposeCarrier, initMarshals, scheduleMarsh
 import { energyBomb, explodeMissile, fireMissile, initMissiles, launchMissile, netMissiles, playerEcm, toggleLock } from './flight/missiles';
 import { checkAdrift, drifters, initAdrift, restoreAdrift, spillCargo } from './flight/adrift';
 import { distresses, hailTarget, initComms, messageIds, radio, radioMessages, spawnDistress, speakerOf, traderName } from './flight/comms';
+import { openJettison } from './flight/jettison';
 import { initSharedSpace, toggleSharedSpace, updateSharedButton } from './flight/sharedSpace';
 import { announceEvent, hyperspace, inSystemJump, initTravel, stopCombatComputer, toggleCombatComputer, toggleGalacticJump, toggleHyperspace, toggleSurveyPilot } from './flight/travel';
 import { arrivalNote, bringHome, buildExploreScene, explorerTips, exploring, firstsLine, initExplore, myFirsts, showLog, survey } from './flight/explore';
@@ -1086,6 +1087,8 @@ function handleKey(code: string) {
         toggleCombatComputer();
       } else if (code === 'Digit9') {
         toggleSurveyPilot();
+      } else if (code === 'Digit8') {
+        openJettison();
       } else if (code === 'KeyC') {
         stopCombatComputer();
         if (flight.autopilot) setAutopilot(false, 'Docking computer off');

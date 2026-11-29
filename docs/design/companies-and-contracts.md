@@ -132,6 +132,7 @@ Mark: *"There should be some advantages to becoming a contractor, and therefore 
 
 - **A good record buys one mistake:** ten deliveries since your last failure halve what the next one costs in standing.
 - **Still to come:** cargo handed to pirates or jettisoned (contract cargo can't be yet), and the fence.
+- **Jettison (Mark, 29 November 2026):** "you get 1 t of narcotics or firearms and the next minute you're an offender. How can a player jettison cargo they don't want?" Built: 8, or Jettison in the drawer. The cargo bay asks what should go, with what the law objects to here first, and puts it out astern as canisters, a dozen at most at a time. Only your own goods: company cargo stays aboard. No crime in itself (`src/game/jettison.ts`, `src/flight/jettison.ts`).
 
 ## 2b. Files, messages and special assignments
 

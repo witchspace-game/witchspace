@@ -430,7 +430,7 @@ export function pirateThreats() {
     if (!p.hostile || threatened.has(p)) continue;
     threatened.add(p);
     // A renowned pirate speaks for himself (flight/renowned.ts), and he isn't for sale (Mark).
-    if (renownedNpc.has(p)) continue;
+    if (renownedNpc.has(p) || p.def.id === 'falcon') continue; // and so does the Falcon: she has named her price (flight/traffic.ts)
     if (flight.elapsed - lastThreat < 20 || !main.npcIdentified(p) || p.obj.position.distanceTo(player.obj.position) > RADIO_RANGE) continue;
     lastThreat = flight.elapsed;
     cardOf(p, radio('pirate', p.def.name, pirateThreat(hailContext(serialOf(p) * 1000 + (minute() % 1000), p)), { answers: answerPirate(p) }));
