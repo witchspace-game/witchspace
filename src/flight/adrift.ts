@@ -228,6 +228,18 @@ function recoverCaseNear(d: Drifter): boolean {
   return true;
 }
 
+/** How long the police give you to be rid of what you've just scooped (seconds). */
+export const SCOOP_GRACE = 120;
+const scoops: { id: string; qty: number; at: number }[] = [];
+/** What has come aboard from canisters within the grace period, by good, and how long the oldest of it has left. */
+export function freshlyScooped(): { goods: Record<string, number>; left: number } {
+  const live = scoops.filter((s) => flight.elapsed >= s.at && flight.elapsed - s.at < SCOOP_GRACE);
+  scoops.splice(0, scoops.length, ...live);
+  const goods: Record<string, number> = {};
+  for (const s of live) goods[s.id] = (goods[s.id] ?? 0) + s.qty;
+  return { goods, left: live.length ? SCOOP_GRACE - (flight.elapsed - Math.min(...live.map((s) => s.at))) : 0 };
+}
+
 /** Scoop a canister if it's close, we're slow and the scoops work. Returns true if it went in the hold. */
 function tryScoop(d: Drifter): boolean {
   if (d.model.root.position.distanceTo(player.obj.position) > SCOOP_RANGE) return false;
@@ -258,6 +270,7 @@ function tryScoop(d: Drifter): boolean {
   c.cargo[contents.id] = (c.cargo[contents.id] ?? 0) + contents.qty;
   { const here = currentSystem(); ledgerRecord(c, { k: 'scoop', d: 0, g: contents.id, q: contents.qty, s: [here.galaxy, here.index] }); }
   if (d.stolen) markStolen(c, contents.id, contents.qty);
+  scoops.push({ id: contents.id, qty: contents.qty, at: flight.elapsed });
   saveCommander(c);
   sfx.beep();
   const illegal = commodity?.legality === 'illegal' ? ' · illegal goods' : d.stolen ? ' · stolen goods' : '';

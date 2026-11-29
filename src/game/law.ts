@@ -105,6 +105,28 @@ const objectionable = (c: Commander, system: StarSystem) => objectionableTonnes(
 export const carriesContraband = (c: Commander, system: StarSystem = here(c)) =>
   objectionable(c, system) > shieldedTonnes(c) || illegalEquipment(c, system).length > 0;
 
+/**
+ * A police scan, with a grace period for what you have only just scooped (Mark, 29 November 2026: "you get 1 t of
+ * narcotics or firearms and the next minute you're an offender"). `fresh` is what came aboard from canisters in the
+ * last few minutes, by good. If the hold would pass without it, the police give you time to jettison it rather than
+ * book you: 'grace'. Anything you were already carrying, or illegal equipment, is found as before.
+ */
+export function scanFinds(c: Commander, system: StarSystem, fresh: Record<string, number>): 'clean' | 'grace' | 'contraband' {
+  if (!carriesContraband(c, system)) return 'clean';
+  if (illegalEquipment(c, system).length) return 'contraband';
+  const without: Commander = { ...c, cargo: { ...c.cargo }, stolen: { ...(c.stolen ?? {}) } };
+  for (const [id, qty] of Object.entries(fresh)) {
+    const gone = Math.min(qty, without.cargo[id] ?? 0);
+    if (gone <= 0) continue;
+    without.cargo[id] -= gone;
+    if (without.cargo[id] <= 0) delete without.cargo[id];
+    // What was scooped as stolen goes with it.
+    if (without.stolen![id]) without.stolen![id] = Math.max(0, without.stolen![id] - gone);
+  }
+  tidyStolen(without);
+  return carriesContraband(without, system) ? 'contraband' : 'grace';
+}
+
 /** Something the law objects to, hidden in a shielded compartment: what a weighbridge could give away. */
 export const hidingSomething = (c: Commander, system: StarSystem = here(c)) => shieldedTonnes(c) > 0 && objectionable(c, system) > 0;
 
