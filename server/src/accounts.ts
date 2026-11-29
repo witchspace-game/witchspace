@@ -75,6 +75,7 @@ const SITE = 'https://witchspace.org.uk';
 /** Where the Worker answers: card pictures are served from here. */
 const SPACE_HTTP = 'https://space.witchspace.org.uk';
 const LINK_MINUTES = 20;
+const USED_EVERY = 3_600_000; // how often an assistant's last use is noted (ms)
 const CALLSIGN_CHECKS_PER_MINUTE = 30; // a network, on the callsign page
 const SESSION_DAYS = 30;
 const SAVE_MAX = 512 * 1024; // bytes
@@ -208,6 +209,8 @@ export class Accounts extends DurableObject<AccountsEnv> {
       account TEXT NOT NULL, expires INTEGER NOT NULL)`);
     this.sql.exec('CREATE TABLE IF NOT EXISTS oauth_tokens (hash TEXT PRIMARY KEY, kind TEXT NOT NULL, account TEXT NOT NULL, client TEXT NOT NULL, expires INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS oauth_tokens_account ON oauth_tokens (account)');
+    // When each assistant last did anything as you, so two with one name can be told apart on /connect/ (Mark, 29 November 2026).
+    if (!this.sql.exec(`SELECT 1 FROM pragma_table_info('oauth_tokens') WHERE name = 'used'`).toArray().length) this.sql.exec('ALTER TABLE oauth_tokens ADD COLUMN used INTEGER');
     // Gift vouchers for a ship (a code, used once) and the numbers of special editions (one each).
     this.sql.exec('CREATE TABLE IF NOT EXISTS vouchers (hash TEXT PRIMARY KEY, ship TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL, account TEXT, redeemed INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS editions (edition TEXT NOT NULL, number INTEGER NOT NULL, account TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (edition, number))');
@@ -1877,16 +1880,23 @@ export class Accounts extends DurableObject<AccountsEnv> {
     const row = this.sql
       .exec(`SELECT a.id, a.callsign FROM oauth_tokens t JOIN accounts a ON a.id = t.account WHERE t.hash = ? AND t.kind = 'access' AND t.expires > ?`, await sha256(token), Date.now())
       .toArray()[0];
+    // Noted at most once an hour: a write on every tool call would be waste.
+    if (row) this.sql.exec('UPDATE oauth_tokens SET used = ? WHERE hash = ? AND (used IS NULL OR used < ?)', Date.now(), await sha256(token), Date.now() - USED_EVERY);
     return row ? { id: row.id as string, callsign: (row.callsign as string | null) ?? null } : null;
   }
 
-  /** GET /me/connections: the assistants signed in as you, and until when (the latest refresh token's end). */
+  /** GET /me/connections: the assistants signed in as you: since when, when each last did anything, and until when (the latest refresh token's end). */
   private connections(account: Account): Response {
     const rows = this.sql
-      .exec(`SELECT t.client, c.name, c.uri, MAX(t.expires) AS until FROM oauth_tokens t JOIN oauth_clients c ON c.id = t.client
-        WHERE t.account = ? AND t.expires > ? GROUP BY t.client ORDER BY until DESC`, account.id, Date.now())
+      .exec(`SELECT t.client, c.name, c.uri, c.created AS since, MAX(t.used) AS used, MAX(t.expires) AS until FROM oauth_tokens t JOIN oauth_clients c ON c.id = t.client
+        WHERE t.account = ? AND t.expires > ? GROUP BY t.client ORDER BY COALESCE(MAX(t.used), c.created) DESC`, account.id, Date.now())
       .toArray();
-    return json({ connections: rows.map((r) => ({ client: r.client as string, name: r.name as string, uri: (r.uri as string | null) ?? null, until: r.until as number })) });
+    return json({
+      connections: rows.map((r) => ({
+        client: r.client as string, name: r.name as string, uri: (r.uri as string | null) ?? null,
+        since: r.since as number, used: (r.used as number | null) ?? null, until: r.until as number,
+      })),
+    });
   }
 
   /** DELETE /me/connections?client=<id>: sign that assistant out now, every token and code it holds. */
