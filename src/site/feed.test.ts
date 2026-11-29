@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galaxy } from '../galaxy/generate';
 import { poisOf } from '../game/explore';
-import { chartedWhat, clipTitle, commanderLines, EMPTY, featuredClip, flyingLine, parseFeed, type Charted } from './feed';
+import { chartedWhat, clipTitle, commanderLines, EMPTY, featuredClip, flyingLine, parseFeed, destroyedTitle, promotionTitle, spottedTitle, type Charted, type Destroyed, type PromotionEvent, type Spotted } from './feed';
 
 const t = 1_793_045_139_740;
 
@@ -24,6 +24,51 @@ describe('the feed from the server', () => {
   it('survives nothing at all', () => {
     expect(parseFeed(null)).toEqual({ events: [], flying: { now: 0, today: 0 } });
     expect(parseFeed('<html>')).toEqual({ events: [], flying: { now: 0, today: 0 } });
+  });
+});
+
+describe('a sighting of the Falcon', () => {
+  it('names the system and the callsign, and drops what makes no sense', () => {
+    const f = parseFeed({
+      events: [
+        { kind: 'sighting', t, who: 'falcon', callsign: 'JAMESON', galaxy: 0, system: 46 },
+        { kind: 'sighting', t, who: 'someone-else', callsign: 'JAMESON', galaxy: 0, system: 46 },
+        { kind: 'sighting', t, who: 'falcon', callsign: 'JAMESON', galaxy: 0, system: 300 },
+        { kind: 'sighting', t, who: 'falcon', galaxy: 0, system: 46 },
+      ],
+    });
+    const lines = commanderLines(f);
+    expect(lines).toHaveLength(1);
+    const s = lines[0] as Spotted;
+    expect(s.kind).toBe('spotted');
+    expect(spottedTitle(s)).toBe(`The Falcon, spotted at ${galaxy(0)[46].name} by CMDR JAMESON`);
+  });
+
+  it('says how the meeting ended, and reads an outcome it does not know as a sighting', () => {
+    const line = (outcome: unknown) => spottedTitle(commanderLines(parseFeed({ events: [{ kind: 'sighting', t, who: 'falcon', callsign: 'JAMESON', galaxy: 0, system: 46, outcome }] }))[0] as Spotted);
+    const at = galaxy(0)[46].name;
+    expect(line('passed')).toBe(`The Falcon looked over CMDR JAMESON's hold at ${at} and passed by`);
+    expect(line('paid')).toBe(`The Falcon took her price from CMDR JAMESON at ${at}`);
+    expect(line('robbed')).toBe(`The Falcon beat CMDR JAMESON at ${at} and took her price`);
+    expect(line('drove-off')).toBe(`CMDR JAMESON drove off the Falcon at ${at}`);
+    expect(line('befriended')).toBe(`The Falcon, spotted at ${at} by CMDR JAMESON`);
+  });
+});
+
+describe('kills and promotions', () => {
+  it('names both commanders and the system, and keeps only the ratings worth telling', () => {
+    const lines = commanderLines(parseFeed({
+      events: [
+        { kind: 'kill', t, callsign: 'JAMESON', victim: 'MOXON', galaxy: 0, system: 7, cause: 'missile' },
+        { kind: 'kill', t, callsign: 'JAMESON', galaxy: 0, system: 7, cause: 'laser' },
+        { kind: 'promotion', t: t - 1, callsign: 'JAMESON', rating: 'Deadly' },
+        { kind: 'promotion', t: t - 2, callsign: 'JAMESON', rating: 'Harmless' },
+      ],
+    }));
+    expect(lines.map((l) => l.kind)).toEqual(['destroyed', 'promotion']);
+    expect(destroyedTitle(lines[0] as Destroyed)).toBe('CMDR JAMESON destroyed CMDR MOXON at Lave');
+    expect((lines[0] as Destroyed).cause).toBe('missile');
+    expect(promotionTitle(lines[1] as PromotionEvent)).toBe('CMDR JAMESON is now rated Deadly');
   });
 });
 
