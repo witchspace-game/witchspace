@@ -34,6 +34,23 @@ const WARM_UP = 5; // seconds of recording before judging (the first frames are 
 // H.264 needs even dimensions: 480 × 16/9 is 853.3, and Safari refuses 853 (so
 // iPhones said they couldn't record). Ask for the size we'll really encode.
 const probeWidth = (q: Quality) => Math.round((QUALITY[q].height * 16) / 9) & ~1;
+/**
+ * The most picture our H.264 level (4.0, the "28" in CODECS) will take, counted in whole 16-pixel blocks. A wide window
+ * on a computer went past it at 1080 high (2500×930 in Mark's Chrome, 29 November 2026): the encoder stopped, and the
+ * flight log said this browser couldn't record video.
+ */
+const MAX_AREA = 2_097_152;
+const coded = (n: number) => Math.ceil(n / 16) * 16;
+/** The size to record a canvas at: no taller than the quality's height, its own shape, even numbers, and within MAX_AREA. */
+export function frameSize(canvasWidth: number, canvasHeight: number, maxHeight: number): { width: number; height: number } {
+  let height = Math.min(maxHeight, canvasHeight) & ~1;
+  let width = Math.round((height * canvasWidth) / canvasHeight) & ~1;
+  while (coded(width) * coded(height) > MAX_AREA && height > 16) {
+    height = Math.floor(height * Math.min(0.99, Math.sqrt(MAX_AREA / (coded(width) * coded(height))))) & ~1;
+    width = Math.round((height * canvasWidth) / canvasHeight) & ~1;
+  }
+  return { width, height };
+}
 // Devices told to remember SD before it stopped being remembered get HD back.
 try {
   localStorage.removeItem('witchspace-recorder-quality');
@@ -171,8 +188,7 @@ export class FlightRecorder<M> {
     this.sinceFrame += dt;
     if (this.sinceFrame < 1 / FPS - 0.002) return;
     this.sinceFrame = 0;
-    const height = Math.min(HEIGHT, canvas.height) & ~1;
-    const width = Math.round((height * canvas.width) / canvas.height) & ~1;
+    const { width, height } = frameSize(canvas.width, canvas.height, HEIGHT);
     // A fresh encoder when the size changes, or when the phone closed the last one while the app was away.
     if (!this.encoder || this.encoder.state === 'closed' || this.config?.width !== width || this.config?.height !== height) this.start(width, height);
     if (!this.encoder || this.encoder.state !== 'configured') return;
