@@ -67,7 +67,7 @@ function commanderLine(c: CommanderLine, now: number): Line {
   if (c.kind === 'clip')
     return { key: `clip:${c.id}`, t: c.t, tag: 'Commander', cmdr: true, title: c.title, note: `Clip shared ${ago(now, c.t)}${c.hearts ? ` · ♥ ${c.hearts}` : ''}`, href: `/clip/${c.id}`, pic: clipCard(c.id) };
   if (c.kind === 'spotted')
-    return { key: `spotted:${c.t}:${c.callsign}`, t: c.t, tag: 'Commander', cmdr: true, ...(c.where.galaxy === 0 ? { href: systemUrl(c.where.name) } : {}), title: spottedTitle(c), note: `${where(c.where)} · ${ago(now, c.t)}` };
+    return { key: `spotted:${c.t}:${c.callsign}`, t: c.t, tag: 'Commander', cmdr: true, ...(c.where.galaxy === 0 ? { href: systemUrl(c.where.name) } : {}), title: spottedTitle(c), note: c.where === lave ? ago(now, c.t) : `${where(c.where)} · ${ago(now, c.t)}` };
   return { key: `first:${c.t}:${c.callsign}:${c.where.galaxy}:${c.where.index}`, t: c.t, tag: 'Commander', cmdr: true, ...(c.where.galaxy === 0 ? { href: systemUrl(c.where.name) } : {}), title: `CMDR ${c.callsign} charted ${c.where.name} first`, note: `${chartedWhat(c)} · ${where(c.where)} · ${ago(now, c.t)}` };
 }
 
@@ -195,7 +195,7 @@ function render() {
   const first = ongoing[0];
   const cmdr = cmdrs[0];
   tickerItems = [
-    cmdr ? (cmdr.kind === 'clip' ? `New clip: <b>${escapeHtml(cmdr.title)}</b>` : cmdr.kind === 'spotted' ? `<b>The Falcon</b>, spotted at ${escapeHtml(cmdr.where.name)} by CMDR ${escapeHtml(cmdr.callsign)}, ${ago(now, cmdr.t)}` : `<b>CMDR ${escapeHtml(cmdr.callsign)}</b> charted ${escapeHtml(cmdr.where.name)} first, ${ago(now, cmdr.t)}`) : '',
+    cmdr ? (cmdr.kind === 'clip' ? `New clip: <b>${escapeHtml(cmdr.title)}</b>` : cmdr.kind === 'spotted' ? `${escapeHtml(spottedTitle(cmdr)).replace('the Falcon', '<b>the Falcon</b>').replace(/^The Falcon/, '<b>The Falcon</b>')}, ${ago(now, cmdr.t)}` : `<b>CMDR ${escapeHtml(cmdr.callsign)}</b> charted ${escapeHtml(cmdr.where.name)} first, ${ago(now, cmdr.t)}`) : '',
     posted ? `<b>${escapeHtml(COMPANIES[posted.company].name)}</b> posted a contract at Lave, ${posted.pay.toLocaleString('en-GB')} Cr` : '',
     first ? `<b>${escapeHtml(EVENT_KINDS[first.event.type].name)}</b> at ${escapeHtml(first.where.name)}, ${distanceLy(lave, first.where).toFixed(1)} LY out` : '',
     crisis ? `${escapeHtml(crisis.good)} <b>+${Math.round(crisis.pct * 100)}%</b> at ${escapeHtml(crisis.where.name)}` : '',

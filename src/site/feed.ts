@@ -22,11 +22,16 @@ export interface ClipEvent {
   system: string;
   hearts: number;
 }
+/** How a meeting with the Falcon ended; none when she was only seen. */
+export const OUTCOMES = ['passed', 'paid', 'robbed', 'drove-off'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
 /** A commander read a legend's hull: only the Falcon for now. */
 export interface SightingEvent {
   kind: 'sighting';
   t: number;
   who: 'falcon';
+  outcome?: Outcome;
   callsign: string;
   galaxy: number;
   system: number;
@@ -67,7 +72,9 @@ export function parseFeed(raw: unknown): Feed {
       const s = num(e.system) ?? -1;
       const callsign = str(e.callsign);
       if (e.who !== 'falcon' || !inGalaxy(g, s) || !callsign) continue;
-      events.push({ kind: 'sighting', t, who: 'falcon', callsign, galaxy: g, system: s });
+      // An outcome this page doesn't know yet reads as a plain sighting.
+      const outcome = OUTCOMES.find((o) => o === e.outcome);
+      events.push({ kind: 'sighting', t, who: 'falcon', callsign, galaxy: g, system: s, ...(outcome ? { outcome } : {}) });
     }
   }
   events.sort((a, b) => b.t - a.t);
@@ -87,13 +94,24 @@ export interface Spotted {
   kind: 'spotted';
   t: number;
   who: 'falcon';
+  outcome?: Outcome;
   callsign: string;
   where: StarSystem;
 }
 export type CommanderLine = Charted | ClipEvent | Spotted;
 
-/** "The Falcon, spotted at Riedquat by CMDR JAMESON". */
-export const spottedTitle = (c: Spotted) => `The Falcon, spotted at ${c.where.name} by CMDR ${c.callsign}`;
+/** "The Falcon, spotted at Riedquat by CMDR JAMESON", or how the meeting ended. */
+export function spottedTitle(c: Spotted): string {
+  const at = c.where.name;
+  const cmdr = `CMDR ${c.callsign}`;
+  switch (c.outcome) {
+    case 'passed': return `The Falcon looked over ${cmdr}'s hold at ${at} and passed by`;
+    case 'paid': return `The Falcon took her price from ${cmdr} at ${at}`;
+    case 'robbed': return `The Falcon beat ${cmdr} at ${at} and took her price`;
+    case 'drove-off': return `${cmdr} drove off the Falcon at ${at}`;
+    default: return `The Falcon, spotted at ${at} by ${cmdr}`;
+  }
+}
 
 /** Firsts grouped by trip (one claim brings several bodies home at once), with clips, newest first. */
 export function commanderLines(feed: Feed): CommanderLine[] {
@@ -105,7 +123,7 @@ export function commanderLines(feed: Feed): CommanderLine[] {
       continue;
     }
     if (e.kind === 'sighting') {
-      out.push({ kind: 'spotted', t: e.t, who: e.who, callsign: e.callsign, where: galaxy(e.galaxy)[e.system] });
+      out.push({ kind: 'spotted', t: e.t, who: e.who, ...(e.outcome ? { outcome: e.outcome } : {}), callsign: e.callsign, where: galaxy(e.galaxy)[e.system] });
       continue;
     }
     const key = `${e.t}|${e.callsign}|${e.galaxy}|${e.system}`;

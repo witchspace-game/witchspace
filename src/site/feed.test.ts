@@ -43,6 +43,16 @@ describe('a sighting of the Falcon', () => {
     expect(s.kind).toBe('spotted');
     expect(spottedTitle(s)).toBe(`The Falcon, spotted at ${galaxy(0)[46].name} by CMDR JAMESON`);
   });
+
+  it('says how the meeting ended, and reads an outcome it does not know as a sighting', () => {
+    const line = (outcome: unknown) => spottedTitle(commanderLines(parseFeed({ events: [{ kind: 'sighting', t, who: 'falcon', callsign: 'JAMESON', galaxy: 0, system: 46, outcome }] }))[0] as Spotted);
+    const at = galaxy(0)[46].name;
+    expect(line('passed')).toBe(`The Falcon looked over CMDR JAMESON's hold at ${at} and passed by`);
+    expect(line('paid')).toBe(`The Falcon took her price from CMDR JAMESON at ${at}`);
+    expect(line('robbed')).toBe(`The Falcon beat CMDR JAMESON at ${at} and took her price`);
+    expect(line('drove-off')).toBe(`CMDR JAMESON drove off the Falcon at ${at}`);
+    expect(line('befriended')).toBe(`The Falcon, spotted at ${at} by CMDR JAMESON`);
+  });
 });
 
 describe('a commander’s trip home', () => {
