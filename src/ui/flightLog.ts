@@ -280,21 +280,46 @@ async function mountVideo(holder: HTMLElement, clip: Blob, poster: Blob | null, 
   void video.play().catch(() => {}); // muted autoplay; if the browser holds it, the controls are there
 }
 
-/** The replay player over everything: the death replay, or a moment from the log. `note` replaces the line under it. */
-export function openReplay(m: LoggedMoment, heading: string, onChange?: () => void, note = 'Only the view is recorded. It stays on this device unless you share it.') {
+const PHOTO_NOTE = 'Taken with your ship camera. It stays on this device unless you share it.';
+/** The moment on show and its neighbours, for the arrow keys (the swipes are on the box itself). */
+let turnPage: ((by: number) => void) | null = null;
+document.addEventListener('keydown', (e) => {
+  if (!turnPage || $('#replay').hidden || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight')) return;
+  e.stopPropagation();
+  turnPage(e.code === 'ArrowLeft' ? -1 : 1);
+}, true);
+
+/**
+ * The replay player over everything: the death replay, or a moment from the log. `note` replaces the line under it.
+ * With `around` (the moments it sits among, in the order shown) it turns like a photo album (Mark, 29 November 2026:
+ * "Why can't we scroll through using swipe gestures?"): swipe left or right, or the arrows, for the next and the last;
+ * swipe down to close. Everything a moment can do is on its own page, so the log itself is only pictures.
+ */
+export function openReplay(m: LoggedMoment, heading: string, onChange?: () => void, note = 'Only the view is recorded. It stays on this device unless you share it.', around?: LoggedMoment[]) {
   const box = $('#replay');
   revoke(replayUrls);
+  const at = around ? around.findIndex((x) => x.id === m.id) : -1;
+  const album = around && at >= 0 && around.length > 1 ? around : null;
+  const go = (by: number) => {
+    const next = album?.[at + by];
+    if (next) openReplay(next, heading, onChange, next.photo ? PHOTO_NOTE : undefined, album!);
+  };
+  turnPage = album ? go : null;
   const kept = () => (m.saved ? '★ Starred' : '☆ Star it');
-  box.innerHTML = `<div class="replay-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(heading)}">
-    <p class="replay-heading">${escapeHtml(heading)}</p>
+  const phone = matchMedia('(pointer: coarse)').matches;
+  box.innerHTML = `<div class="replay-card${around ? ' album' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(heading)}">
+    <p class="replay-heading">${escapeHtml(heading)}${album ? ` <span class="replay-count">${at + 1} of ${album.length}</span>` : ''}${around ? '<button type="button" class="replay-x" data-act="close" aria-label="Close">✕</button>' : ''}</p>
     ${m.video ? `<div class="replay-video">${m.poster ? `<img src="${replayUrl(m.poster)}" alt="" />` : ''}<p class="replay-loading">Loading the clip&hellip;</p></div>` : `<img src="${replayUrl(media(m))}" alt="${escapeHtml(tidy(m.title))}" />`}
+    ${album ? `<p class="replay-turn"><button type="button" data-turn="-1" aria-label="The one before"${at > 0 ? '' : ' disabled'}>‹</button><span>${phone ? 'Swipe for the next' : 'Arrow keys for the next'}</span><button type="button" data-turn="1" aria-label="The next one"${at < album.length - 1 ? '' : ' disabled'}>›</button></p>` : ''}
     <h3>${escapeHtml(tidy(m.title))}</h3>
-    <p class="replay-meta">${m.events.map((e) => escapeHtml(e.text)).join(' · ')}</p>
+    <p class="replay-meta">${[...new Set(m.events.map((e) => e.text))].filter((t) => t !== tidy(m.title)).map(escapeHtml).join(' · ')}</p>
     <div class="replay-actions">
       <button type="button" class="primary" data-act="share">Share</button>
-      ${worthWatching(m) && outsideView ? '<button type="button" data-act="outside">Watch it from outside</button>' : ''}
       <button type="button" data-act="keep" aria-pressed="${m.saved}">${kept()}</button>
-      <button type="button" data-act="close">Close</button>
+      ${worthWatching(m) && outsideView ? `<button type="button" data-act="outside">${around ? 'Replay the fight in 3D' : 'Watch it from outside'}</button>` : ''}
+      ${around && canUpright(m) ? '<button type="button" data-act="upright">Make a tall version</button>' : ''}
+      ${around && !phone ? '<button type="button" data-act="save">Save the file</button>' : ''}
+      ${around ? '<button type="button" class="replay-let-go" data-act="delete">Let it go</button>' : '<button type="button" data-act="close">Close</button>'}
     </div>
     <p class="replay-note">${escapeHtml(note)}</p>
   </div>`;
@@ -310,6 +335,7 @@ export function openReplay(m: LoggedMoment, heading: string, onChange?: () => vo
   const close = () => {
     box.hidden = true;
     box.innerHTML = '';
+    turnPage = null;
     revoke(replayUrls);
   };
   box.querySelector<HTMLButtonElement>('[data-act="share"]')!.onclick = () => shareMoment(m, onChange);
@@ -320,15 +346,61 @@ export function openReplay(m: LoggedMoment, heading: string, onChange?: () => vo
     (e.target as HTMLButtonElement).setAttribute('aria-pressed', String(m.saved));
     onChange?.();
   };
-  box.querySelector<HTMLButtonElement>('[data-act="close"]')!.onclick = close;
+  for (const b of box.querySelectorAll<HTMLButtonElement>('[data-act="close"]')) b.onclick = close;
+  for (const b of box.querySelectorAll<HTMLButtonElement>('[data-turn]')) b.onclick = () => go(Number(b.dataset.turn));
   const outside = box.querySelector<HTMLButtonElement>('[data-act="outside"]');
   if (outside) outside.onclick = () => outsideView?.(m);
+  const tall = box.querySelector<HTMLButtonElement>('[data-act="upright"]');
+  if (tall)
+    tall.onclick = async () => {
+      tall.disabled = true;
+      const result = await makeUpright(m, (f) => (tall.textContent = `Making it · ${Math.round(f * 100)}%`), onChange).catch(() => null);
+      close();
+      if (result) openShareSheet(result);
+    };
+  const save = box.querySelector<HTMLButtonElement>('[data-act="save"]');
+  if (save)
+    save.onclick = () => {
+      const a = document.createElement('a');
+      a.href = url(media(m));
+      a.download = fileName(m);
+      a.click();
+      save.textContent = 'Saved';
+    };
+  const letGo = box.querySelector<HTMLButtonElement>('[data-act="delete"]');
+  if (letGo)
+    letGo.onclick = async () => {
+      if (!letGo.dataset.armed) {
+        letGo.dataset.armed = '1';
+        letGo.textContent = m.saved ? 'Starred · tap again to let it go' : 'Tap again to let it go';
+        return;
+      }
+      await deleteMoment(m.id);
+      // On to its neighbour, or closed after the last one.
+      const left = (album ?? []).filter((x) => x.id !== m.id);
+      const next = left[Math.min(at, left.length - 1)];
+      if (next) openReplay(next, heading, onChange, next.photo ? PHOTO_NOTE : undefined, left);
+      else close();
+      onChange?.();
+    };
   box.onclick = (e) => e.target === box && close();
+  // Swipes, as a phone's photos do: sideways turns the page, down closes.
+  let from: { x: number; y: number } | null = null;
+  box.ontouchstart = (e) => (from = around && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null);
+  box.ontouchend = (e) => {
+    if (!from) return;
+    const dx = e.changedTouches[0].clientX - from.x;
+    const dy = e.changedTouches[0].clientY - from.y;
+    from = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    else if (dy > 90 && dy > Math.abs(dx) * 1.5 && (box.querySelector('.replay-card')?.scrollTop ?? 0) <= 0) close();
+  };
 }
 
 export const isReplayOpen = () => !$('#replay').hidden;
 export function closeReplay() {
   const box = $('#replay');
+  turnPage = null;
   box.hidden = true;
   box.innerHTML = '';
   revoke(replayUrls);
@@ -344,6 +416,8 @@ let allClips = false;
 
 /** Select mode in the flight log: several moments let go at once (desktop has no swipe). */
 let selecting = false;
+/** The recorder's settings, folded away until asked for; open across redraws once opened. */
+let recorderOpen = false;
 const picked = new Set<string>();
 
 /** The game's count of kills in a moment, which the server believes up to what the track shows (the clip's title). */
@@ -496,11 +570,8 @@ export async function renderFlightLog(opts: {
   holdPhotos(moments, true);
   const toggle = opts.available ? `<button type="button" class="log-toggle" aria-pressed="${opts.enabled}" aria-label="Flight recorder">${opts.enabled ? 'On' : 'Off'}</button>` : '';
   const q = opts.available && opts.enabled ? opts.quality : undefined;
-  const quality = q
-    ? q.hd
-      ? '<span class="log-quality">HD 720p</span>'
-      : `<span class="log-quality">480p: HD was slowing the game${q.canRetry ? ' <button type="button" class="log-hd">Try HD</button>' : ''}</span>`
-    : '';
+  // Said only when it matters (Mark: "I'm very confused about the quality"): HD is the norm and needs no label.
+  const quality = q && !q.hd ? `<p class="rec-note log-quality">Recording smaller for now (480p): HD was slowing the game.${q.canRetry ? ' <button type="button" class="log-hd">Try HD</button>' : ''}</p>` : '';
   // One line, not a paragraph of rules (Mark: "brilliantly elegant and intuitive").
   const how = 'Your ship keeps your best moments. Share one, star it, or let it go.';
   let head: string;
@@ -514,15 +585,16 @@ export async function renderFlightLog(opts: {
   // The recorder: its switch, how full this device is, and clearing out.
   const used = moments.reduce((n, m) => n + momentBytes(m), 0);
   if (opts.available && !opts.intro)
-    head += `<div class="log-recorder">
-      <div class="rec-row"><strong>Flight recorder</strong>${quality}${toggle}</div>
+    head += `<details class="log-recorder"${recorderOpen ? ' open' : ''}>
+      <summary><strong>Flight recorder</strong><span>${opts.enabled ? 'On' : 'Off'}${moments.length ? ` · ${moments.length} ${moments.length === 1 ? 'moment' : 'moments'}` : ''}</span><i>Settings</i></summary>
+      <div class="rec-row"><span>Keep my best moments</span>${toggle}</div>
+      ${quality}
       ${moments.length ? `<div class="rec-meter" role="meter" aria-valuemin="0" aria-valuemax="${BUDGET}" aria-valuenow="${used}" aria-label="Space used on this device"><span style="width:${Math.min(100, (used / BUDGET) * 100).toFixed(1)}%"></span></div>
-      <div class="rec-row rec-small"><span>${moments.length} ${moments.length === 1 ? 'moment' : 'moments'} · ${megabytes(used)} of ${megabytes(BUDGET)} on this device</span>${moments.some((m) => !m.saved) ? '<button type="button" class="log-clear">Clear unstarred</button>' : ''}</div>
-      <p class="rec-note">What you don't star clears after a week. ${matchMedia('(pointer: coarse)').matches ? 'Swipe one away to let it go.' : 'Hover over one to let it go, or Select several.'}</p>` : ''}
+      <div class="rec-row rec-small"><span>${megabytes(used)} of ${megabytes(BUDGET)} on this device</span>${moments.some((m) => !m.saved) ? '<button type="button" class="log-clear">Clear unstarred</button>' : ''}</div>` : ''}
       ${opts.enabled ? `<div class="rec-kinds" role="group" aria-label="What the recorder keeps"><span>Keeps</span>${RECORDER_KINDS.map((k) => `<button type="button" class="rec-kind" data-kind="${k.kind}" aria-pressed="${recordsKind(k.kind)}">${k.label}</button>`).join('')}</div>
       <p class="rec-note">Moments you keep by hand, and photos, always save.</p>` : ''}
-      ${moments.length ? `<div class="rec-row rec-small rec-select">${selecting ? `<span>${picked.size} selected</span><button type="button" class="log-select-all">All unstarred</button><button type="button" class="log-delete-picked danger"${picked.size ? '' : ' disabled'}>Let ${picked.size || ''} go</button><button type="button" class="log-select-done">Done</button>` : '<button type="button" class="log-select">Select</button>'}</div>` : ''}
-    </div>`;
+    </details>
+    ${moments.length ? `<div class="log-tools"><p class="rec-note">Tap one to open it${matchMedia('(pointer: coarse)').matches ? ', then swipe for the next' : ''}. What you don't star clears after a week.</p>${selecting ? `<span>${picked.size} selected</span><button type="button" class="log-select-all">All unstarred</button><button type="button" class="log-delete-picked danger"${picked.size ? '' : ' disabled'}>Let ${picked.size || ''} go</button><button type="button" class="log-select-done">Done</button>` : '<button type="button" class="log-select">Select</button>'}</div>` : ''}`;
   // The library, trip by trip (Mark: "the library should be somewhere else"; the dock shows only this trip).
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   if (moments.length) {
@@ -533,9 +605,8 @@ export async function renderFlightLog(opts: {
         .map(
           (m) => `<li data-id="${m.id}"${selecting ? ` class="picking${picked.has(m.id) ? ' picked' : ''}"` : ''}>
           ${selecting ? `<input type="checkbox" class="log-pick" aria-label="Select ${escapeHtml(tidy(m.title))}"${picked.has(m.id) ? ' checked' : ''} />` : ''}
-          <button type="button" class="log-play" aria-label="${m.video ? 'Watch' : 'View'} ${escapeHtml(tidy(m.title))}"><img src="${url(m.poster ?? media(m))}" alt="" /><span>${m.video ? `${Math.round(m.seconds)} s${m.tags.includes('upright') ? ' · upright' : ''}` : 'Photo'}</span></button>
-          <div><strong>${escapeHtml(tidy(m.title))}</strong><small>${escapeHtml(m.events.map((e) => e.text).join(' · '))}</small>
-          <span class="log-actions"><button type="button" class="moment-star" data-act="keep" aria-pressed="${m.saved}" aria-label="${m.saved ? 'Starred: kept forever' : 'Star it to keep it forever'}">${m.saved ? '★' : '☆'}</button><button type="button" class="primary" data-act="share">Share</button><button type="button" data-act="more">More</button><button type="button" class="log-let-go" data-act="delete" aria-label="Let it go" title="Let it go">✕</button></span></div>
+          <button type="button" class="log-play" aria-label="${m.video ? 'Watch' : 'View'} ${escapeHtml(tidy(m.title))}"><img src="${url(m.poster ?? media(m))}" alt="" />${m.video ? `<span>${Math.round(m.seconds)} s${m.tags.includes('upright') ? ' · tall' : ''}</span>` : ''}${m.saved ? '<b class="log-starred" aria-label="Starred">★</b>' : ''}</button>
+          <strong>${escapeHtml(tidy(m.title))}</strong>
         </li>`,
         )
         .join('')}</ul>`,
@@ -545,6 +616,7 @@ export async function renderFlightLog(opts: {
   el.innerHTML = `<section class="log-public" hidden aria-live="polite"></section>${head}`;
   void showPublic(el, moments);
   el.querySelector<HTMLButtonElement>('.log-toggle')?.addEventListener('click', () => opts.onToggle());
+  el.querySelector<HTMLDetailsElement>('.log-recorder')?.addEventListener('toggle', (e) => (recorderOpen = (e.target as HTMLDetailsElement).open));
   el.querySelector<HTMLButtonElement>('.log-hd')?.addEventListener('click', () => {
     q?.retry();
     void renderFlightLog(opts);
@@ -609,24 +681,7 @@ export async function renderFlightLog(opts: {
       };
       continue;
     }
-    const x = li.querySelector<HTMLButtonElement>('.log-let-go')!;
-    x.onclick = async () => {
-      if (!x.dataset.armed) {
-        x.dataset.armed = '1';
-        x.textContent = m.saved ? 'Starred · let go?' : 'Let go?';
-        return;
-      }
-      await deleteMoment(m.id);
-      refresh();
-    };
-    li.querySelector<HTMLButtonElement>('.log-play')!.onclick = () => openReplay(m, 'Your moments', refresh, m.photo ? 'Taken with your ship camera. It stays on this device unless you share it.' : undefined);
-    li.querySelector<HTMLButtonElement>('[data-act="share"]')!.onclick = () => shareMoment(m, refresh);
-    li.querySelector<HTMLButtonElement>('[data-act="keep"]')!.onclick = async () => {
-      await setSaved(m.id, !m.saved);
-      refresh();
-    };
-    li.querySelector<HTMLButtonElement>('[data-act="more"]')!.onclick = () => openMore(m, refresh);
-    swipeAway(li, m, refresh);
+    li.querySelector<HTMLButtonElement>('.log-play')!.onclick = () => openReplay(m, 'Your moments', refresh, m.photo ? PHOTO_NOTE : undefined, moments);
   }
 }
 
@@ -685,7 +740,7 @@ export async function openTrip(since: number, opts: { onClose: () => void; onLib
   };
   for (const li of box.querySelectorAll<HTMLLIElement>('li[data-id]')) {
     const m = moments.find((x) => x.id === li.dataset.id)!;
-    li.querySelector<HTMLButtonElement>('.trip-play')!.onclick = () => openReplay(m, 'This trip', again, m.photo ? 'Taken with your ship camera. It stays on this device unless you share it.' : undefined);
+    li.querySelector<HTMLButtonElement>('.trip-play')!.onclick = () => openReplay(m, 'This trip', again, m.photo ? PHOTO_NOTE : undefined);
     li.querySelector<HTMLButtonElement>('[data-act="share"]')!.onclick = () => shareMoment(m, again);
     li.querySelector<HTMLButtonElement>('[data-act="keep"]')!.onclick = async () => {
       await setSaved(m.id, !m.saved);

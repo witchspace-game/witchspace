@@ -2028,7 +2028,7 @@ body.retro .ship-nav-name { font-size: 9px; }
   .replay-card { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 16px; align-content: start; max-height: calc(100dvh - 24px); }
   .replay-card > * { grid-column: 2; }
   .replay-card > .replay-heading { grid-column: 1 / -1; }
-  .replay-card > .replay-video, .replay-card > img { grid-column: 1; grid-row: 2 / span 4; }
+  .replay-card > .replay-video, .replay-card > img { grid-column: 1; grid-row: 2 / span 5; }
   .replay-card video, .replay-video > img, .replay-card > img { max-height: calc(100dvh - 90px); }
   .replay-card h3 { margin-top: 0; font-size: 17px; }
   .trip-head { position: sticky; top: -6px; z-index: 1; padding: 6px 0; background: rgba(0, 10, 7, 0.98); }
@@ -2129,7 +2129,30 @@ body.manual-open .panel, body.manual-open nav.controls, body.manual-open #look, 
 .log-head h2 { margin: 0; }
 .log-close { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 0; font-size: 18px; }
 #flight-log-view .log-list { grid-template-columns: repeat(auto-fill, minmax(min(240px, calc(50% - 7px)), 1fr)); gap: 14px; margin-top: 12px; }
-#flight-log-view .log-list li { grid-template-columns: 1fr; gap: 8px; padding: 10px; border: 1px solid var(--edge); border-radius: 2px; background: rgba(0, 12, 8, 0.7); }
+#flight-log-view .log-list li { grid-template-columns: 1fr; gap: 6px; }
+#flight-log-view .log-list strong { font-size: 13px; font-weight: 400; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#flight-log-view .log-list li.picked .log-play { outline: 2px solid var(--accent); }
+.log-starred { position: absolute; left: 5px; top: 3px; color: var(--amber); font-size: 16px; text-shadow: 0 0 6px #000; }
+/* The recorder's settings, folded away: the log is the pictures (Mark, 29 November 2026). */
+details.log-recorder > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+details.log-recorder > summary::-webkit-details-marker { display: none; }
+details.log-recorder > summary span { flex: 1; color: var(--dim); font-size: 13px; }
+details.log-recorder > summary i { font-style: normal; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+details.log-recorder[open] > summary { margin-bottom: 10px; }
+details.log-recorder .rec-row > span { flex: 1; }
+.log-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12px; color: var(--dim); }
+.log-tools .rec-note { flex: 1; margin: 0; }
+.log-tools button { min-height: 30px; padding: 2px 10px; font-size: 12px; }
+.log-tools .danger:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+/* A moment on its own page, turned like a photo album. */
+.replay-card.album .replay-heading { display: flex; align-items: center; gap: 10px; }
+.replay-count { color: var(--dim); letter-spacing: 0.08em; }
+.replay-x { margin-left: auto; width: 40px; height: 40px; min-height: 0; padding: 0; font-size: 18px; }
+.replay-turn { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; font-size: 12px; color: var(--dim); }
+.replay-turn button { width: 44px; height: 36px; min-height: 0; padding: 0; font-size: 20px; line-height: 1; }
+.replay-turn button:disabled { visibility: hidden; }
+.replay-let-go { margin-left: auto; color: var(--danger); }
+.replay-let-go[data-armed] { border-color: var(--danger); }
 #flight-log-view .log-play { width: 100%; }
 body.retro #flight-log-view { background: #000; backdrop-filter: none; }
 #flight-log .meta { color: var(--dim); text-transform: none; letter-spacing: normal; font-size: 15px; }
