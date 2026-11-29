@@ -78,6 +78,10 @@ interface Connection {
   name: string;
   uri: string | null;
   until: number;
+  /** When this assistant first registered (newer servers). */
+  since?: number;
+  /** The last time it did anything as you, noted at most hourly; null if never (newer servers). */
+  used?: number | null;
 }
 
 const connections = $('#connections');
@@ -98,17 +102,34 @@ async function loadConnections() {
   }
 }
 
+const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
+/** "today", "yesterday" or "24 November", in the reader's own days. */
+function whenDay(t: number, now: number): string {
+  const d = (x: number) => new Date(x).toDateString();
+  if (d(t) === d(now)) return 'today';
+  if (d(t) === d(now - 86_400_000)) return 'yesterday';
+  return day(t);
+}
+
+/** "Connected 24 November · last used today", or, from an older server, when its sign-in runs out. */
+function connectionLine(c: Pick<Connection, 'until' | 'since' | 'used'>, now: number): string {
+  if (c.since === undefined) return `Signed in until ${day(c.until)}, unless you disconnect it`;
+  return `Connected ${whenDay(c.since, now)} · ${c.used ? `last used ${whenDay(c.used, now)}` : 'not used yet'}`;
+}
+
 function showConnections(list: Connection[]) {
   connections.hidden = false;
   if (!list.length) {
     connectionList.innerHTML = `<p class="muted">None yet. ${request ? 'Allow this one and it will be listed here.' : ''}</p>`;
     return;
   }
-  const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-  connectionList.innerHTML = `<ul class="connection-list">${list
+  connectionList.innerHTML = `<ul class="connection-list">${[...list]
+    // Most recently used first, so two of the same assistant can be told apart (Mark: "two versions of Claude").
+    .sort((a, b) => (b.used ?? b.since ?? 0) - (a.used ?? a.since ?? 0))
     .map((c) => {
       const host = hostOf(c.uri);
-      return `<li><div><b>${escapeHtml(c.name)}</b>${host ? ` <span class="muted">(${escapeHtml(host)})</span>` : ''}<br /><small class="muted">Signed in until ${day(c.until)}, unless you disconnect it</small></div>
+      return `<li><div><b>${escapeHtml(c.name)}</b>${host ? ` <span class="muted">(${escapeHtml(host)})</span>` : ''}<br /><small class="muted">${connectionLine(c, Date.now())}</small></div>
         <button type="button" class="button small ghost" data-disconnect="${escapeHtml(c.client)}">Disconnect</button></li>`;
     })
     .join('')}</ul>`;

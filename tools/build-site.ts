@@ -78,7 +78,7 @@ const PAGE_CARDS: Record<string, NonNullable<Page['card']>> = {
   '/review/': { ship: 'falcon', kicker: 'Build', title: 'Review submissions', sub: 'For maintainers: accept a design, or send it back with notes.' },
   '/ship-preview/': { ship: 'cobra-mk3', kicker: 'Ships', title: 'Ship preview', sub: 'A ship that isn’t in the fleet yet, from a link.' },
   '/connect/': { ship: 'titanoboa', kicker: 'Build connector', title: 'Connect your AI assistant', sub: 'Let your assistant hand in ships and modules as you. Nothing goes public until it is accepted.' },
-  '/ship-editor/': { ship: 'falcon', kicker: 'Build', title: 'Ship editor', sub: 'Shape a ship from points, see it glow, and hand it in. No code, no GitHub.' },
+  '/ship-editor/': { ship: 'falcon', kicker: 'Build', title: 'Design a ship', sub: 'Describe her to your AI assistant, or draw her yourself. No code, no GitHub.' },
   '/submit/': { ship: 'titanoboa', kicker: 'Build', title: 'Hand in a design', sub: 'A ship or a Titanoboa module, checked as you go. No GitHub needed.' },
   '/economy/': { ship: 'falcon', kicker: 'Trade · the galaxy’s money', title: 'Money and markets', sub: 'Living markets, real-time Bitcoin, a money for every system, run by its government. All in-game.' },
   '/shared-space/': { ship: 'viper', kicker: 'Multiplayer · in beta', title: 'Shared space', sub: 'The other ship on your scanner might be a person. Fly with other commanders, live, in your browser.' },
@@ -105,7 +105,7 @@ const GAME = {
 };
 
 /** Names for breadcrumbs, by URL section. */
-const SECTION_NAMES: Record<string, string> = { ships: 'Ships', roadmap: 'Roadmap', design: 'Design', press: 'Press kit', ideas: 'Ideas', about: 'About', 'get-involved': 'Get involved', privacy: 'Privacy', jobs: 'Jobs', companies: 'Companies', submit: 'Hand in a design', connect: 'Connect your AI assistant', 'ship-editor': 'Ship editor', review: 'Review submissions', 'ship-preview': 'Ship preview', 'shared-space': 'Shared space', economy: 'Money and markets', callsign: 'Claim your callsign', galaxy: 'The galaxy' };
+const SECTION_NAMES: Record<string, string> = { ships: 'Ships', roadmap: 'Roadmap', design: 'Design', press: 'Press kit', ideas: 'Ideas', about: 'About', 'get-involved': 'Get involved', privacy: 'Privacy', jobs: 'Jobs', companies: 'Companies', submit: 'Hand in a design', connect: 'Connect your AI assistant', 'ship-editor': 'Design a ship', review: 'Review submissions', 'ship-preview': 'Ship preview', 'shared-space': 'Shared space', economy: 'Money and markets', callsign: 'Claim your callsign', galaxy: 'The galaxy' };
 /** Sections without an index page of their own: their breadcrumb points here instead. */
 const SECTION_URLS: Record<string, string> = {};
 
