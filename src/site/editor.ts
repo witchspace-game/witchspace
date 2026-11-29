@@ -123,18 +123,26 @@ tabs.addEventListener('click', (e) => {
 });
 
 let view3d: Viewer | null = null;
-/** The 3D view in clean lines (the default, Mark: "too much glow to make the detail really hard to see") or as in the game. */
-let asInGame = false;
-const inGame = $<HTMLButtonElement>('#in-game');
+/**
+ * The 3D view: clean lines while you work (Mark: "too much glow to make the detail really hard to see"), and
+ * lighting her up is the reward (Mark: "the big reveal and reward at the end"). She lights up by herself the
+ * first time a drawing that had problems passes the checks, and as she's handed in; the button lights her any time.
+ */
+let lit = false;
+const lightButton = $<HTMLButtonElement>('#in-game');
+const readyNote = $('#ready-note');
+function light(on: boolean, fade = false) {
+  lit = on;
+  lightButton.setAttribute('aria-pressed', String(on));
+  lightButton.textContent = on ? 'Clean lines' : 'Light her up';
+  if (!on) readyNote.hidden = true;
+  view3d?.bloom(on, fade);
+  show3d(shipFile(draft));
+}
 try {
   view3d = viewer($<HTMLCanvasElement>('#editor-canvas'));
   view3d.bloom(false);
-  inGame.addEventListener('click', () => {
-    asInGame = !asInGame;
-    inGame.setAttribute('aria-pressed', String(asInGame));
-    view3d!.bloom(asInGame);
-    show3d(shipFile(draft));
-  });
+  lightButton.addEventListener('click', () => light(!lit));
 } catch {
   $('.editor-3d').innerHTML = '<p class="muted small">Your browser can’t show the 3D view (no WebGL), but the blueprints work.</p>';
 }
@@ -148,7 +156,7 @@ function show3d(file: Record<string, unknown>) {
     const g = file.geometry as ShipDef['geometry'];
     const def = file as unknown as ShipDef;
     // Clean lines: no bloom, and the colour held below white so a line keeps its hue.
-    if (g.faces.length) view3d!.show({ ...def, style: asInGame ? def.style : { ...def.style, glow: CLEAN_GLOW }, credits: { authors: ['you'], license: 'CC-BY-SA-4.0' } });
+    if (g.faces.length) view3d!.show({ ...def, style: lit ? def.style : { ...def.style, glow: CLEAN_GLOW }, credits: { authors: ['you'], license: 'CC-BY-SA-4.0' } });
   });
 }
 
@@ -340,6 +348,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-start]'))
     if (!armed(b, 'Press again: this replaces your drawing')) return;
     const ship = FLEET.find((s) => s.id === start.value);
     change(() => (draft = ship ? fromShip(ship, b.dataset.start as 'new' | 'improve') : blank()));
+    freshDrawing();
     sel = { part: 0, point: null };
     fillShip();
     render();
@@ -485,6 +494,27 @@ function showCheck(r: Check | null) {
     (failed ? '<p class="small muted">We couldn’t reach the server’s checks just now; they’ll run again when you change something.</p>' : '') +
     `<p class="small muted">${countLine()}</p>`;
   $<HTMLButtonElement>('#hand-in').disabled = problems.length > 0;
+  reveal(problems.length === 0 && result !== null && !failed);
+}
+
+/** A drawing that had problems, and the reveal it's earned once they're gone: once, not at every flicker of a check. */
+let hadProblems = false;
+let revealed = false;
+function reveal(passes: boolean) {
+  if (!passes) {
+    hadProblems = true;
+    return;
+  }
+  if (!hadProblems || revealed) return;
+  revealed = true;
+  if (!lit) light(true, true);
+  readyNote.hidden = false;
+}
+/** A new drawing starts the story again. */
+function freshDrawing() {
+  hadProblems = false;
+  revealed = false;
+  if (lit) light(false);
 }
 
 function countLine() {
@@ -504,7 +534,12 @@ $('#hand-in').addEventListener('click', () => {
   } catch {
     return download();
   }
-  location.href = '/submit/?kind=ship&from=editor';
+  const go = () => (location.href = '/submit/?kind=ship&from=editor');
+  // The last thing you see before she goes: lit, if she isn't already.
+  if (lit || !view3d || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  light(true, true);
+  $('.editor-3d').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  setTimeout(go, 1600);
 });
 
 function download() {
@@ -558,6 +593,7 @@ function openShip(ship: ShipDef) {
     // It improves a fleet ship only if there is one by that id.
     if (!FLEET.some((s) => s.id === ship.id)) linked.improves = undefined;
     change(() => (draft = linked));
+    freshDrawing();
     sel = { part: 0, point: null };
     if (draft.improves) start.value = draft.improves;
     syncStart();

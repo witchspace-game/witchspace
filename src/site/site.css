@@ -1648,6 +1648,9 @@ button.link { padding: 0; border: 0; background: none; color: var(--accent); fon
 .editor-3d { position: relative; }
 .editor-3d .in-game { position: absolute; top: 10px; right: 10px; }
 .editor-3d .in-game[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.editor-3d .ready-note { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; padding: 0; text-align: center; color: var(--accent); font: 600 15px var(--font); letter-spacing: 0.04em; animation: ready-in 1.4s ease-out; }
+@keyframes ready-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .editor-3d .ready-note { animation: none; } }
 @media (max-width: 900px) {
   .ai-steps { grid-template-columns: 1fr; }
 }

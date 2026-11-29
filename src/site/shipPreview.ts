@@ -2,6 +2,8 @@ import type { ShipDef } from '../content/types';
 import { shipPage } from '../../tools/ships';
 import { fromShip, shipFile } from './shipDraft';
 import { shipFromHash, shipHash } from './shipLink';
+import { onPaper } from './ink';
+import { lightSwitch } from './lightSwitch';
 import { viewer } from './viewer';
 
 // The ship preview (/ship-preview/#ship=…): a ship file from a link, shown as
@@ -29,8 +31,11 @@ async function open() {
 
   const view = document.querySelector<HTMLElement>('#preview-ship .ship-view')!;
   try {
-    viewer(view.querySelector<HTMLCanvasElement>('.ship-canvas')!).show(ship);
+    // As on a ship's page: a drawing first, and then she's lit, the reveal of a ship your assistant has just made (Mark).
+    const v = viewer(view.querySelector<HTMLCanvasElement>('.ship-canvas')!, { ink: true });
+    v.show(ship);
     view.classList.add('live');
+    if (onPaper()) lightSwitch(v, view);
   } catch {
     // No WebGL: the drawing stays.
   }

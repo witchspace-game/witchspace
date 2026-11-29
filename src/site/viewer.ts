@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ShipDef } from '../content/types';
-import { MAX_PIXEL_RATIO } from '../render/look';
+import { GLOW, MAX_PIXEL_RATIO } from '../render/look';
 import { buildPainted, disposeShip, type Look, type ShipModel } from '../render/shipModel';
 import { setLineResolution } from '../render/wire';
 import { easer, inkable, lightUp, onPaper, SPACE } from './ink';
@@ -18,8 +18,8 @@ export interface Viewer {
   snapshot(width: number, height: number): HTMLCanvasElement;
   /** On paper: show her as a drawing (false) or lit, in neo-vector (true). Off paper she's always lit. */
   light(on: boolean): void;
-  /** The game's bloom on (the default) or off: off, a designer sees clean lines and every detail. */
-  bloom(on: boolean): void;
+  /** The game's bloom on (the default) or off: off, a designer sees clean lines and every detail. `fade`: it rises over a second or so, the reveal. */
+  bloom(on: boolean, fade?: boolean): void;
 }
 
 /** `ink`: on paper, start her as a drawing (a ship's own page); everywhere else she's in space, lit. */
@@ -37,6 +37,12 @@ export function viewer(canvas: HTMLCanvasElement, { ink = false }: { ink?: boole
   let inked: ((t: number) => void) | null = null;
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 50000);
   const { composer, bloom } = glow(renderer, scene, camera);
+  /** How much of the game's bloom is on, 0 to 1, and where it's heading: a fade lights her up. */
+  const bloomLevel = { now: 1, target: 1 };
+  const setBloom = () => {
+    bloom.strength = GLOW.strength * bloomLevel.now;
+    bloom.enabled = bloomLevel.now > 0;
+  };
 
   const resize = () => {
     const w = canvas.clientWidth;
@@ -83,6 +89,11 @@ export function viewer(canvas: HTMLCanvasElement, { ink = false }: { ink?: boole
     last = now;
     if (!model || !visible || document.hidden) return;
     spin.idle += dt;
+    if (bloomLevel.now !== bloomLevel.target) {
+      const step = dt / 1.4;
+      bloomLevel.now = bloomLevel.target > bloomLevel.now ? Math.min(bloomLevel.target, bloomLevel.now + step) : Math.max(bloomLevel.target, bloomLevel.now - step);
+      setBloom();
+    }
     if (paper) lit.step(litTarget, dt);
     if (!spin.dragging && spin.idle > 1.5 && !reducedMotion) spin.y += dt * 0.25;
     draw();
@@ -122,8 +133,10 @@ export function viewer(canvas: HTMLCanvasElement, { ink = false }: { ink?: boole
     light(on) {
       if (paper) litTarget = on ? 1 : 0;
     },
-    bloom(on) {
-      bloom.enabled = on;
+    bloom(on, fade = false) {
+      bloomLevel.target = on ? 1 : 0;
+      if (!fade || reducedMotion) bloomLevel.now = bloomLevel.target;
+      setBloom();
     },
   };
 }
